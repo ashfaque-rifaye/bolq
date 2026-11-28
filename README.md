@@ -8,14 +8,19 @@
 > "Kal subah 8 baje Rajiv Chowk se Delhi airport, metro se"
 > → auto to Shivaji Stadium, then Airport Express, ₹73 in all; the ₹43 metro ticket is bought now as one QR, and "aage kya karna hai?" guides you stop by stop.
 
+**Try it:** open **https://bolq.vercel.app** in Chrome on your phone or laptop, or install the Android app from the [latest release](https://github.com/ashfaque-rifaye/bolq/releases/latest). Allow the microphone and location, then just talk.
+
 ## Available on Android and on the web
 - **Android app** (native, Capacitor): `android/` holds the full Android Studio project. Build the APK with `npm run android` (output: `android/app/build/outputs/apk/debug/app-debug.apk`). It uses the phone's own microphone and GPS permissions.
 - **Web / PWA:** `docker compose up --build`, then open **http://localhost:3000** in Chrome (desktop or Android). Installable as an app from the browser menu.
 
-The Android app talks to a Bolq server. Point it at yours when building:
+The Android app talks to a Bolq server (the release build uses https://bolq.vercel.app). Point it at your own when building:
 ```bash
 VITE_API_BASE=http://<your-laptop-ip>:3000 npm run android
 ```
+
+### Hosting on Vercel
+`npm run deploy` bundles the API into one Vercel function (`api/index.js`) and deploys the web app with it. Google voice and Gemini use **keyless** sign-in: Vercel's OIDC identity is exchanged through Google Workload Identity Federation for a service account that can only call Vertex AI and Speech (set `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GOOGLE_CLOUD_PROJECT`). No API keys are stored on Vercel. A shared spending cap (`LLM_BUDGET_USD` overall, `LLM_DAILY_USD` per day) uses Upstash Redis when its `KV_REST_API_*` variables are present; paid voice also has a per-person limit and falls back to the phone's own speech.
 
 ## Run it
 ```bash
