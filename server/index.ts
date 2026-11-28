@@ -16,7 +16,7 @@ import { CITIES, getCity, getLandmark } from "../shared/data";
 import { plan } from "../shared/planner";
 import type { Plan, Pref } from "../shared/types";
 import { aiAsk, aiAvailable, aiParse } from "./ai";
-import { available as modelAccess, usage } from "./llm";
+import { available as modelAccess, overBudget, usage } from "./llm";
 import { demandSummary, logDemand } from "./demand";
 import { geoHealth, haversine, reversePlace, searchPlaces } from "./geo";
 import { planTrip, transitStats } from "./trip";
@@ -210,7 +210,18 @@ app.post("/api/rides/book", (req, res) => {
 });
 
 // ---------- premium voice (Sarvam AI, optional) ----------
-app.post("/api/stt", express.raw({ type: ["audio/*", "application/octet-stream"], limit: "6mb" }), async (req, res) => {
+// Paid voice on a public server: short texts only, a per-person limit, and the shared spending cap.
+// When any of these says no, the app quietly uses the phone's own voice instead.
+const voiceHits = new Map<string, number[]>();
+function voiceLimited(ip: string) {
+  const now = Date.now();
+  const h = (voiceHits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+  h.push(now);
+  voiceHits.set(ip, h);
+  return h.length > 80;
+}
+app.post("/api/stt", express.raw({ type: ["audio/*", "application/octet-stream"], limit: "4mb" }), async (req, res) => {
+  if (voiceLimited(req.ip ?? "x") || overBudget()) return res.status(429).json({ error: "voice limit reached; using the browser's speech" });
   if (chirpAvailable()) {
     try { return res.json(await chirpStt(req.body as Buffer)); } catch { /* fall back */ }
   }
@@ -222,8 +233,9 @@ app.post("/api/stt", express.raw({ type: ["audio/*", "application/octet-stream"]
   }
 });
 app.post("/api/tts", async (req, res) => {
-  const text = String(req.body?.text ?? "");
+  const text = String(req.body?.text ?? "").slice(0, 400);
   if (!text) return res.status(400).json({ error: "text is required" });
+  if (voiceLimited(req.ip ?? "x") || overBudget()) return res.status(429).json({ error: "voice limit reached; using the phone's voice" });
   if (chirpAvailable()) {
     try {
       return res.type("audio/mpeg").send(await chirpTts(text, String(req.body?.lang ?? "hi-IN"), Number(req.body?.pace ?? 1)));
@@ -353,4 +365,7 @@ if (fs.existsSync(dist)) {
   app.get("/", (_req, res) => res.type("text").send("Bolq API is running. Run `npm run build` (or use Docker) to serve the app here."));
 }
 
-app.listen(PORT, () => console.log(`Bolq listening on http://localhost:${PORT}  (AI: ${aiAvailable() ? "enabled" : "key not set"})`));
+// On Vercel the app is exported as a function (api/index.ts); everywhere else it listens.
+if (!process.env.VERCEL) app.listen(PORT, () => console.log(`Bolq listening on http://localhost:${PORT}  (AI: ${aiAvailable() ? "enabled" : "key not set"})`));
+
+export default app;

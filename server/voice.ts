@@ -4,7 +4,7 @@ import path from "node:path";
 import { record, vertexToken } from "./llm";
 
 const CHIRP_LANGS = new Set(["bn-IN", "en-IN", "en-US", "gu-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "ta-IN", "te-IN"]);
-const CACHE = path.join(process.env.DATA_DIR || path.resolve("data"), "tts-cache");
+const CACHE = path.join(process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/bolq" : path.resolve("data")), "tts-cache");
 let chirpDownUntil = 0;
 
 export function chirpAvailable(): boolean {

@@ -23,3 +23,10 @@ docs/DEMO_VIDEO.md
 # generated media (videos stay out of git except the small in-app loops)
 *.webm
 .claude/
+.vercel
+
+.vercel
+.env*
+
+# bundled Vercel function (npm run build:api)
+api/

@@ -3,6 +3,7 @@
 // DATA_DIR/usage.json, Google endpoints are health-monitored, and a hard budget stops calls.
 // Keys come from the environment only and are never logged or sent to the browser.
 
+import { addShared, federatedGoogleToken, federationConfigured, onVercel, refreshShared, sharedOverBudget, sharedStore, sharedSpend } from "./cloud";
 import Anthropic from "@anthropic-ai/sdk";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -53,7 +54,7 @@ interface Ledger {
   recent: UsageEntry[];
 }
 
-const DATA_DIR = process.env.DATA_DIR || path.resolve("data");
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/bolq" : path.resolve("data"));
 const FILE = path.join(DATA_DIR, "usage.json");
 export const BUDGET_USD = Number(process.env.LLM_BUDGET_USD || 2);
 
@@ -88,6 +89,7 @@ export function record(e: Omit<UsageEntry, "at" | "usd"> & { usd?: number }) {
   m.calls += 1; m.inTok += e.inTok; m.outTok += e.outTok; m.images += e.images; m.usd += usd; if (!e.ok) m.errors += 1;
   ledger.recent = [entry, ...ledger.recent].slice(0, 200);
   save();
+  addShared(usd);
   const tag = e.ok ? "ok" : `FAIL ${e.status} ${e.error ?? ""}`;
   console.log(`[llm] ${e.provider}/${e.model} ${e.purpose} ${tag} ${e.ms}ms in=${e.inTok} out=${e.outTok}${e.images ? ` img=${e.images}` : ""} $${usd.toFixed(5)} (total $${ledger.totalUsd.toFixed(4)} / $${BUDGET_USD})`);
   return entry;
@@ -103,6 +105,7 @@ export function usage() {
   };
   return {
     budgetUsd: BUDGET_USD,
+    shared: sharedStore ? sharedSpend() : undefined,
     spentUsd: Math.round(ledger.totalUsd * 1e5) / 1e5,
     leftUsd: Math.max(0, Math.round((BUDGET_USD - ledger.totalUsd) * 1e5) / 1e5),
     calls: ledger.calls,
@@ -114,9 +117,10 @@ export function usage() {
   };
 }
 
-function overBudget() {
+export function overBudget() {
   ledger = load();
-  return ledger.totalUsd >= BUDGET_USD;
+  if (sharedStore) void refreshShared();
+  return ledger.totalUsd >= BUDGET_USD || sharedOverBudget(BUDGET_USD);
 }
 
 export function available() {
@@ -166,6 +170,7 @@ let vToken: { v: string; exp: number } | null = null;
 let vertexDownUntil = 0;
 
 export function vertexToken(): Promise<string> {
+  if (onVercel && federationConfigured()) return federatedGoogleToken();
   if (vToken && vToken.exp > Date.now()) return Promise.resolve(vToken.v);
   return new Promise((resolve, reject) => {
     const cmd = process.platform === "win32" ? "gcloud.cmd" : "gcloud";

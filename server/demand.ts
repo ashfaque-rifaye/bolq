@@ -13,7 +13,7 @@ interface DemandRec {
   pref: Pref; lang: LangCode; usesMetro: boolean; ts: number; seed?: boolean;
 }
 
-const DATA_DIR = process.env.DATA_DIR || path.resolve("data");
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/bolq" : path.resolve("data"));
 const FILE = path.join(DATA_DIR, "demand.json");
 let records: DemandRec[] = [];
 let dirty = false;

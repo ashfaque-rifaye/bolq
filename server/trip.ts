@@ -3,20 +3,15 @@
 // over every metro and suburban line in India (OpenStreetMap stations, shared/transit-india.json),
 // with walk or auto to the first station and from the last one, interchanges included.
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import transit from "../shared/transit-india.json";
 import { autoFare, bikeFare, cabFare, metroFare, suburbanFare, type GeoPoint, type TLeg, type TOption, type TripPlan } from "../shared/trip";
 import { haversine, roadRoute } from "./geo";
 
 interface Station { name: string; lat: number; lon: number }
 interface Line { id: string; city: string; mode: "metro" | "suburban"; name: string; ref: string; color: string; network: string; stations: Station[] }
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-let LINES: Line[] = [];
-try {
-  LINES = JSON.parse(fs.readFileSync(path.join(here, "..", "shared", "transit-india.json"), "utf8")).lines;
-} catch { LINES = []; }
+// bundled with the server (works the same on a laptop, in Docker and on Vercel)
+let LINES: Line[] = JSON.parse(JSON.stringify((transit as { lines: Line[] }).lines));
 // tidy names from OpenStreetMap: "Majestic (Purple Line)" -> "Majestic", "Train MEMU 66591: A -> B" -> "A – B MEMU"
 const cleanStation = (n: string) => n.replace(/\s*\((?:[A-Za-z ]+ Line|Metro|Platform[^)]*)\)/gi, "").replace(/\s+(Metro|Metro Station|Railway Station)$/i, "").trim();
 for (const l of LINES) {

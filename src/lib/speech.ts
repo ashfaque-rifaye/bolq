@@ -65,6 +65,7 @@ function listenSarvam(h: ListenHandlers): () => void {
       h.onInterim?.("…");
       try {
         const res = await fetch(apiUrl("/api/stt"), { method: "POST", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+        if (res.status === 429) { engine = "browser"; throw new Error("429"); } // server voice limit: use the browser's speech from now on
         if (!res.ok) throw new Error(String(res.status));
         const j = (await res.json()) as { transcript: string };
         if (j.transcript?.trim()) h.onFinal([{ text: j.transcript.trim(), confidence: 0.9 }]);

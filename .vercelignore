@@ -1,0 +1,12 @@
+# never upload secrets, local data, private notes or build output
+.env
+.env.*
+data
+dist
+node_modules
+round1
+RULES.md
+assets-src
+android
+docs/DEMO_VIDEO.md
+.claude
