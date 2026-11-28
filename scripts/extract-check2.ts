@@ -1,0 +1,2 @@
+import { extractTrip } from "../shared/extract";
+for (const t of ["Kal subah 8 baje Rajiv Chowk se Delhi airport jaana padega. Metro se kaise jaana hai?", "Hey Bolq, I want to go from Kempegowda airport to Google campus. Just tell me how fast we can go.", "Hey Bolq, Kempegowda airport se Google campus jaana hai. Sabse sasta batao."]) console.log(JSON.stringify(extractTrip(t, new Date("2026-11-28T20:00:00+05:30"))));
