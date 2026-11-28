@@ -1,0 +1,2255 @@
+{
+ "_note": "MOCK DATA for the prototype. Coordinates are on a simple km grid per city (x = east, y = north), roughly shaped like the real city. Fares and timings are illustrative, not official.",
+ "cities": [
+  {
+   "id": "indore",
+   "name": {
+    "en": "Indore",
+    "hi": "इंदौर"
+   },
+   "speechLang": "hi-IN",
+   "auto": {
+    "baseFare": 30,
+    "baseKm": 1.5,
+    "perKm": 16,
+    "kmph": 20,
+    "pickupMin": 3,
+    "seats": 3
+   },
+   "bus": {
+    "kmph": 18,
+    "waitMin": 8,
+    "slabs": [
+     [
+      3,
+      10
+     ],
+     [
+      7,
+      15
+     ],
+     [
+      12,
+      20
+     ],
+     [
+      999,
+      25
+     ]
+    ]
+   },
+   "metro": {
+    "kmph": 32,
+    "waitMin": 5,
+    "entryMin": 3,
+    "fareByStations": [
+     [
+      2,
+      20
+     ],
+     [
+      999,
+      30
+     ]
+    ]
+   },
+   "discounts": {
+    "label": "Indore Metro offer",
+    "returnPct": 30,
+    "groupPct": 35,
+    "groupMin": 3
+   },
+   "metroLines": [
+    {
+     "id": "yellow",
+     "name": "Yellow Line (priority stretch)",
+     "color": "#FFD23F",
+     "stations": [
+      {
+       "id": "gandhinagar",
+       "name": {
+        "en": "Gandhi Nagar",
+        "hi": "गांधी नगर"
+       },
+       "x": -8,
+       "y": 1.5,
+       "autoGate": 1
+      },
+      {
+       "id": "sc6",
+       "name": {
+        "en": "Super Corridor 6",
+        "hi": "सुपर कॉरिडोर 6"
+       },
+       "x": -8.2,
+       "y": 3,
+       "autoGate": 2
+      },
+      {
+       "id": "sc5",
+       "name": {
+        "en": "Super Corridor 5",
+        "hi": "सुपर कॉरिडोर 5"
+       },
+       "x": -7.8,
+       "y": 4.4,
+       "autoGate": 1
+      },
+      {
+       "id": "sc4",
+       "name": {
+        "en": "Super Corridor 4",
+        "hi": "सुपर कॉरिडोर 4"
+       },
+       "x": -7.2,
+       "y": 5.8,
+       "autoGate": 2
+      },
+      {
+       "id": "sc3",
+       "name": {
+        "en": "Super Corridor 3",
+        "hi": "सुपर कॉरिडोर 3"
+       },
+       "x": -6.7,
+       "y": 7.2,
+       "autoGate": 1
+      }
+     ]
+    }
+   ],
+   "busRoutes": [
+    {
+     "id": "ibus",
+     "name": "iBus BRTS",
+     "stops": [
+      {
+       "name": {
+        "en": "Radisson Square",
+        "hi": "रेडिसन चौराहा"
+       },
+       "x": 6.8,
+       "y": 6.6
+      },
+      {
+       "name": {
+        "en": "Vijay Nagar",
+        "hi": "विजय नगर"
+       },
+       "x": 6,
+       "y": 5.4
+      },
+      {
+       "name": {
+        "en": "LIG Square",
+        "hi": "एलआईजी चौराहा"
+       },
+       "x": 4.6,
+       "y": 4.2
+      },
+      {
+       "name": {
+        "en": "Palasia",
+        "hi": "पलासिया"
+       },
+       "x": 2.6,
+       "y": 2.4
+      },
+      {
+       "name": {
+        "en": "Navlakha",
+        "hi": "नवलखा"
+       },
+       "x": 1.9,
+       "y": -1.2
+      },
+      {
+       "name": {
+        "en": "Bhanwarkuan",
+        "hi": "भंवरकुआं"
+       },
+       "x": 1.5,
+       "y": -4.5
+      },
+      {
+       "name": {
+        "en": "Rajiv Gandhi Square",
+        "hi": "राजीव गांधी चौराहा"
+       },
+       "x": 0.8,
+       "y": -7
+      }
+     ]
+    },
+    {
+     "id": "c10",
+     "name": "City Bus 10 (Airport Road)",
+     "stops": [
+      {
+       "name": {
+        "en": "Rajwada",
+        "hi": "राजवाड़ा"
+       },
+       "x": 0,
+       "y": 0
+      },
+      {
+       "name": {
+        "en": "Bada Ganpati",
+        "hi": "बड़ा गणपति"
+       },
+       "x": -1.6,
+       "y": 0.3
+      },
+      {
+       "name": {
+        "en": "Kalani Nagar",
+        "hi": "कालानी नगर"
+       },
+       "x": -4,
+       "y": 0
+      },
+      {
+       "name": {
+        "en": "Airport",
+        "hi": "एयरपोर्ट"
+       },
+       "x": -6.5,
+       "y": -0.8
+      },
+      {
+       "name": {
+        "en": "Gandhi Nagar",
+        "hi": "गांधी नगर"
+       },
+       "x": -8,
+       "y": 1.5
+      }
+     ]
+    },
+    {
+     "id": "c21",
+     "name": "City Bus 21",
+     "stops": [
+      {
+       "name": {
+        "en": "Rajwada",
+        "hi": "राजवाड़ा"
+       },
+       "x": 0,
+       "y": 0
+      },
+      {
+       "name": {
+        "en": "Sarwate Bus Stand",
+        "hi": "सरवटे बस स्टैंड"
+       },
+       "x": 1.2,
+       "y": 0.8
+      },
+      {
+       "name": {
+        "en": "MY Hospital",
+        "hi": "एमवाय अस्पताल"
+       },
+       "x": 1.6,
+       "y": 0.6
+      },
+      {
+       "name": {
+        "en": "Palasia",
+        "hi": "पलासिया"
+       },
+       "x": 2.6,
+       "y": 2.4
+      },
+      {
+       "name": {
+        "en": "56 Dukan",
+        "hi": "छप्पन दुकान"
+       },
+       "x": 3.6,
+       "y": 3.2
+      },
+      {
+       "name": {
+        "en": "LIG Square",
+        "hi": "एलआईजी चौराहा"
+       },
+       "x": 4.6,
+       "y": 4.2
+      },
+      {
+       "name": {
+        "en": "Vijay Nagar",
+        "hi": "विजय नगर"
+       },
+       "x": 6,
+       "y": 5.4
+      }
+     ]
+    },
+    {
+     "id": "c33",
+     "name": "City Bus 33",
+     "stops": [
+      {
+       "name": {
+        "en": "Rajwada",
+        "hi": "राजवाड़ा"
+       },
+       "x": 0,
+       "y": 0
+      },
+      {
+       "name": {
+        "en": "Marimata Square",
+        "hi": "मरीमाता चौराहा"
+       },
+       "x": -2.5,
+       "y": 3.5
+      },
+      {
+       "name": {
+        "en": "Banganga",
+        "hi": "बाणगंगा"
+       },
+       "x": -4.6,
+       "y": 4.4
+      }
+     ]
+    }
+   ],
+   "landmarks": [
+    {
+     "id": "rajwada",
+     "name": {
+      "en": "Rajwada",
+      "hi": "राजवाड़ा"
+     },
+     "aliases": [
+      "rajwada",
+      "rajbada",
+      "rajvada",
+      "rajwara",
+      "राजवाड़ा",
+      "राजवाडा",
+      "राजबाड़ा"
+     ],
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "chhappan",
+     "name": {
+      "en": "56 Dukan",
+      "hi": "छप्पन दुकान"
+     },
+     "aliases": [
+      "chhappan dukan",
+      "chappan dukan",
+      "56 dukan",
+      "fifty six dukan",
+      "chhappan",
+      "छप्पन दुकान",
+      "56 दुकान"
+     ],
+     "x": 3.6,
+     "y": 3.2
+    },
+    {
+     "id": "vijaynagar",
+     "name": {
+      "en": "Vijay Nagar Chauraha",
+      "hi": "विजय नगर चौराहा"
+     },
+     "aliases": [
+      "vijay nagar chauraha",
+      "vijay nagar",
+      "vijaynagar",
+      "vijayanagar",
+      "विजय नगर",
+      "विजयनगर",
+      "विजय नगर चौराहा"
+     ],
+     "x": 6,
+     "y": 5.5,
+     "near": [
+      "vijaynagar_bus"
+     ]
+    },
+    {
+     "id": "vijaynagar_bus",
+     "name": {
+      "en": "Vijay Nagar Bus Stop",
+      "hi": "विजय नगर बस स्टॉप"
+     },
+     "aliases": [
+      "vijay nagar bus stop",
+      "विजय नगर बस स्टॉप"
+     ],
+     "x": 6.1,
+     "y": 5.3,
+     "near": [
+      "vijaynagar"
+     ]
+    },
+    {
+     "id": "palasia",
+     "name": {
+      "en": "Palasia",
+      "hi": "पलासिया"
+     },
+     "aliases": [
+      "palasia",
+      "palasiya",
+      "palsia",
+      "पलासिया"
+     ],
+     "x": 2.6,
+     "y": 2.4
+    },
+    {
+     "id": "supercorridor",
+     "name": {
+      "en": "Super Corridor",
+      "hi": "सुपर कॉरिडोर"
+     },
+     "aliases": [
+      "super corridor",
+      "supercorridor",
+      "super coridor",
+      "superior corridor",
+      "super coridoor",
+      "सुपर कॉरिडोर",
+      "सुपर कोरिडोर"
+     ],
+     "x": -7,
+     "y": 6.2
+    },
+    {
+     "id": "tcs",
+     "name": {
+      "en": "TCS, Super Corridor",
+      "hi": "टीसीएस, सुपर कॉरिडोर"
+     },
+     "aliases": [
+      "tcs",
+      "infosys",
+      "it park super corridor",
+      "टीसीएस",
+      "इन्फोसिस"
+     ],
+     "x": -6.6,
+     "y": 7.6
+    },
+    {
+     "id": "airport",
+     "name": {
+      "en": "Indore Airport",
+      "hi": "इंदौर एयरपोर्ट"
+     },
+     "aliases": [
+      "airport",
+      "indore airport",
+      "devi ahilya airport",
+      "hawai adda",
+      "एयरपोर्ट",
+      "हवाई अड्डा",
+      "एअरपोर्ट"
+     ],
+     "x": -6.5,
+     "y": -0.8
+    },
+    {
+     "id": "gandhinagar",
+     "name": {
+      "en": "Gandhi Nagar",
+      "hi": "गांधी नगर"
+     },
+     "aliases": [
+      "gandhi nagar",
+      "gandhinagar",
+      "गांधी नगर",
+      "गाँधी नगर"
+     ],
+     "x": -8,
+     "y": 1.6
+    },
+    {
+     "id": "bhanwarkuan",
+     "name": {
+      "en": "Bhanwarkuan",
+      "hi": "भंवरकुआं"
+     },
+     "aliases": [
+      "bhanwarkuan",
+      "bhawarkua",
+      "bhanwar kuan",
+      "भंवरकुआं",
+      "भंवरकुआ"
+     ],
+     "x": 1.5,
+     "y": -4.5
+    },
+    {
+     "id": "sarwate",
+     "name": {
+      "en": "Sarwate Bus Stand",
+      "hi": "सरवटे बस स्टैंड"
+     },
+     "aliases": [
+      "sarwate",
+      "sarvate",
+      "sarwate bus stand",
+      "सरवटे"
+     ],
+     "x": 1.2,
+     "y": 0.8
+    },
+    {
+     "id": "railway",
+     "name": {
+      "en": "Indore Railway Station",
+      "hi": "इंदौर रेलवे स्टेशन"
+     },
+     "aliases": [
+      "railway station",
+      "indore station",
+      "indore junction",
+      "station",
+      "रेलवे स्टेशन",
+      "स्टेशन"
+     ],
+     "x": 1,
+     "y": 1.1
+    },
+    {
+     "id": "myh",
+     "name": {
+      "en": "MY Hospital",
+      "hi": "एमवाय अस्पताल"
+     },
+     "aliases": [
+      "my hospital",
+      "m y hospital",
+      "maharaja yeshwantrao hospital",
+      "hospital",
+      "एमवाय अस्पताल",
+      "एम वाय अस्पताल",
+      "अस्पताल"
+     ],
+     "x": 1.6,
+     "y": 0.6
+    },
+    {
+     "id": "treasure",
+     "name": {
+      "en": "Treasure Island Mall",
+      "hi": "ट्रेज़र आइलैंड मॉल"
+     },
+     "aliases": [
+      "treasure island",
+      "treasure island mall",
+      "ti mall",
+      "ट्रेजर आइलैंड"
+     ],
+     "x": 2.9,
+     "y": 2
+    },
+    {
+     "id": "radisson",
+     "name": {
+      "en": "Radisson Square",
+      "hi": "रेडिसन चौराहा"
+     },
+     "aliases": [
+      "radisson",
+      "radisson square",
+      "radisson chauraha",
+      "रेडिसन"
+     ],
+     "x": 6.8,
+     "y": 6.6
+    },
+    {
+     "id": "lig",
+     "name": {
+      "en": "LIG Square",
+      "hi": "एलआईजी चौराहा"
+     },
+     "aliases": [
+      "lig",
+      "lig square",
+      "lig chauraha",
+      "एलआईजी"
+     ],
+     "x": 4.6,
+     "y": 4.2
+    },
+    {
+     "id": "badaganpati",
+     "name": {
+      "en": "Bada Ganpati",
+      "hi": "बड़ा गणपति"
+     },
+     "aliases": [
+      "bada ganpati",
+      "bada ganapati",
+      "बड़ा गणपति",
+      "बडा गणपति"
+     ],
+     "x": -1.6,
+     "y": 0.3
+    },
+    {
+     "id": "khajrana",
+     "name": {
+      "en": "Khajrana Ganesh Mandir",
+      "hi": "खजराना गणेश मंदिर"
+     },
+     "aliases": [
+      "khajrana",
+      "khajrana mandir",
+      "khajrana ganesh",
+      "खजराना"
+     ],
+     "x": 6.2,
+     "y": 2.8
+    },
+    {
+     "id": "marimata",
+     "name": {
+      "en": "Marimata Square",
+      "hi": "मरीमाता चौराहा"
+     },
+     "aliases": [
+      "marimata",
+      "mari mata",
+      "मरीमाता"
+     ],
+     "x": -2.5,
+     "y": 3.5
+    },
+    {
+     "id": "rajivgandhi",
+     "name": {
+      "en": "Rajiv Gandhi Square",
+      "hi": "राजीव गांधी चौराहा"
+     },
+     "aliases": [
+      "rajiv gandhi square",
+      "rajiv gandhi chauraha",
+      "राजीव गांधी चौराहा"
+     ],
+     "x": 0.8,
+     "y": -7
+    }
+   ],
+   "train": {
+    "kmph": 38,
+    "waitMin": 8,
+    "slabs": [
+     [
+      10,
+      5
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      35,
+      15
+     ],
+     [
+      999,
+      20
+     ]
+    ]
+   },
+   "trainLines": []
+  },
+  {
+   "id": "delhi",
+   "name": {
+    "en": "Delhi",
+    "hi": "दिल्ली"
+   },
+   "speechLang": "hi-IN",
+   "auto": {
+    "baseFare": 30,
+    "baseKm": 1.5,
+    "perKm": 11,
+    "kmph": 18,
+    "pickupMin": 4,
+    "seats": 3
+   },
+   "bus": {
+    "kmph": 15,
+    "waitMin": 10,
+    "slabs": [
+     [
+      4,
+      10
+     ],
+     [
+      10,
+      15
+     ],
+     [
+      999,
+      25
+     ]
+    ]
+   },
+   "metro": {
+    "kmph": 34,
+    "waitMin": 4,
+    "entryMin": 4,
+    "fareByKm": [
+     [
+      2,
+      11
+     ],
+     [
+      5,
+      21
+     ],
+     [
+      12,
+      32
+     ],
+     [
+      21,
+      43
+     ],
+     [
+      32,
+      54
+     ],
+     [
+      999,
+      64
+     ]
+    ]
+   },
+   "discounts": {
+    "label": "",
+    "returnPct": 0,
+    "groupPct": 0,
+    "groupMin": 99
+   },
+   "metroLines": [
+    {
+     "id": "yellow",
+     "name": "Yellow Line",
+     "color": "#FFD23F",
+     "stations": [
+      {
+       "id": "kashmeregate",
+       "name": {
+        "en": "Kashmere Gate",
+        "hi": "कश्मीरी गेट"
+       },
+       "x": 1.5,
+       "y": 6,
+       "autoGate": 3
+      },
+      {
+       "id": "chandnichowk",
+       "name": {
+        "en": "Chandni Chowk",
+        "hi": "चांदनी चौक"
+       },
+       "x": 1.2,
+       "y": 3.8,
+       "autoGate": 5
+      },
+      {
+       "id": "chawribazar",
+       "name": {
+        "en": "Chawri Bazar",
+        "hi": "चावड़ी बाज़ार"
+       },
+       "x": 1,
+       "y": 2.6,
+       "autoGate": 1
+      },
+      {
+       "id": "newdelhi",
+       "name": {
+        "en": "New Delhi",
+        "hi": "नई दिल्ली"
+       },
+       "x": 0.6,
+       "y": 1.4,
+       "autoGate": 2
+      },
+      {
+       "id": "rajivchowk",
+       "name": {
+        "en": "Rajiv Chowk",
+        "hi": "राजीव चौक"
+       },
+       "x": 0,
+       "y": 0,
+       "autoGate": 7
+      },
+      {
+       "id": "patelchowk",
+       "name": {
+        "en": "Patel Chowk",
+        "hi": "पटेल चौक"
+       },
+       "x": -0.3,
+       "y": -1,
+       "autoGate": 1
+      },
+      {
+       "id": "centralsec",
+       "name": {
+        "en": "Central Secretariat",
+        "hi": "केंद्रीय सचिवालय"
+       },
+       "x": -0.6,
+       "y": -2,
+       "autoGate": 2
+      },
+      {
+       "id": "udyogbhawan",
+       "name": {
+        "en": "Udyog Bhawan",
+        "hi": "उद्योग भवन"
+       },
+       "x": -0.5,
+       "y": -2.9,
+       "autoGate": 1
+      },
+      {
+       "id": "lkm",
+       "name": {
+        "en": "Lok Kalyan Marg",
+        "hi": "लोक कल्याण मार्ग"
+       },
+       "x": -0.2,
+       "y": -4.6,
+       "autoGate": 1
+      },
+      {
+       "id": "jorbagh",
+       "name": {
+        "en": "Jor Bagh",
+        "hi": "जोर बाग"
+       },
+       "x": 0.4,
+       "y": -5.6,
+       "autoGate": 2
+      },
+      {
+       "id": "ina",
+       "name": {
+        "en": "INA",
+        "hi": "आईएनए"
+       },
+       "x": 0.9,
+       "y": -6.4,
+       "autoGate": 3
+      },
+      {
+       "id": "aiims",
+       "name": {
+        "en": "AIIMS",
+        "hi": "एम्स"
+       },
+       "x": 0.8,
+       "y": -7.6,
+       "autoGate": 2
+      },
+      {
+       "id": "greenpark",
+       "name": {
+        "en": "Green Park",
+        "hi": "ग्रीन पार्क"
+       },
+       "x": 0.1,
+       "y": -8.9,
+       "autoGate": 1
+      },
+      {
+       "id": "hauzkhas",
+       "name": {
+        "en": "Hauz Khas",
+        "hi": "हौज़ खास"
+       },
+       "x": -0.5,
+       "y": -10.5,
+       "autoGate": 3
+      },
+      {
+       "id": "malviyanagar",
+       "name": {
+        "en": "Malviya Nagar",
+        "hi": "मालवीय नगर"
+       },
+       "x": 0,
+       "y": -12.2,
+       "autoGate": 1
+      },
+      {
+       "id": "saket",
+       "name": {
+        "en": "Saket",
+        "hi": "साकेत"
+       },
+       "x": 0.5,
+       "y": -13.5,
+       "autoGate": 2
+      }
+     ]
+    }
+   ],
+   "busRoutes": [
+    {
+     "id": "dtc966",
+     "name": "DTC 966",
+     "stops": [
+      {
+       "name": {
+        "en": "Karol Bagh",
+        "hi": "करोल बाग"
+       },
+       "x": -3.2,
+       "y": 1
+      },
+      {
+       "name": {
+        "en": "Jhandewalan",
+        "hi": "झंडेवालान"
+       },
+       "x": -1.8,
+       "y": 0.9
+      },
+      {
+       "name": {
+        "en": "Connaught Place",
+        "hi": "कनॉट प्लेस"
+       },
+       "x": 0,
+       "y": 0
+      },
+      {
+       "name": {
+        "en": "India Gate",
+        "hi": "इंडिया गेट"
+       },
+       "x": 1.8,
+       "y": -2.6
+      },
+      {
+       "name": {
+        "en": "Lajpat Nagar",
+        "hi": "लाजपत नगर"
+       },
+       "x": 3.8,
+       "y": -7.6
+      }
+     ]
+    }
+   ],
+   "landmarks": [
+    {
+     "id": "cp",
+     "name": {
+      "en": "Connaught Place",
+      "hi": "कनॉट प्लेस"
+     },
+     "aliases": [
+      "connaught place",
+      "cannot place",
+      "connaught",
+      "cp",
+      "rajiv chowk",
+      "कनॉट प्लेस",
+      "सीपी",
+      "राजीव चौक"
+     ],
+     "x": 0,
+     "y": 0.1
+    },
+    {
+     "id": "indiagate",
+     "name": {
+      "en": "India Gate",
+      "hi": "इंडिया गेट"
+     },
+     "aliases": [
+      "india gate",
+      "इंडिया गेट"
+     ],
+     "x": 1.8,
+     "y": -2.6
+    },
+    {
+     "id": "chandnichowk",
+     "name": {
+      "en": "Chandni Chowk",
+      "hi": "चांदनी चौक"
+     },
+     "aliases": [
+      "chandni chowk",
+      "chandni chauk",
+      "चांदनी चौक"
+     ],
+     "x": 1.2,
+     "y": 3.9
+    },
+    {
+     "id": "jamamasjid",
+     "name": {
+      "en": "Jama Masjid",
+      "hi": "जामा मस्जिद"
+     },
+     "aliases": [
+      "jama masjid",
+      "जामा मस्जिद"
+     ],
+     "x": 2,
+     "y": 3
+    },
+    {
+     "id": "kashmeregate",
+     "name": {
+      "en": "Kashmere Gate ISBT",
+      "hi": "कश्मीरी गेट आईएसबीटी"
+     },
+     "aliases": [
+      "kashmere gate",
+      "kashmiri gate",
+      "isbt",
+      "कश्मीरी गेट"
+     ],
+     "x": 1.6,
+     "y": 6.1
+    },
+    {
+     "id": "ndls",
+     "name": {
+      "en": "New Delhi Railway Station",
+      "hi": "नई दिल्ली रेलवे स्टेशन"
+     },
+     "aliases": [
+      "new delhi railway station",
+      "new delhi station",
+      "ndls",
+      "railway station",
+      "नई दिल्ली स्टेशन",
+      "रेलवे स्टेशन"
+     ],
+     "x": 0.7,
+     "y": 1.5
+    },
+    {
+     "id": "karolbagh",
+     "name": {
+      "en": "Karol Bagh",
+      "hi": "करोल बाग"
+     },
+     "aliases": [
+      "karol bagh",
+      "karolbagh",
+      "करोल बाग"
+     ],
+     "x": -3.2,
+     "y": 1
+    },
+    {
+     "id": "aiims",
+     "name": {
+      "en": "AIIMS",
+      "hi": "एम्स"
+     },
+     "aliases": [
+      "aiims",
+      "ames",
+      "aims hospital",
+      "एम्स"
+     ],
+     "x": 0.8,
+     "y": -7.7
+    },
+    {
+     "id": "hauzkhas",
+     "name": {
+      "en": "Hauz Khas",
+      "hi": "हौज़ खास"
+     },
+     "aliases": [
+      "hauz khas",
+      "hauzkhas",
+      "हौज खास",
+      "हौज़ खास"
+     ],
+     "x": -0.4,
+     "y": -10.6
+    },
+    {
+     "id": "saket",
+     "name": {
+      "en": "Saket",
+      "hi": "साकेत"
+     },
+     "aliases": [
+      "saket",
+      "select city",
+      "साकेत"
+     ],
+     "x": 0.6,
+     "y": -13.6
+    },
+    {
+     "id": "lajpatnagar",
+     "name": {
+      "en": "Lajpat Nagar",
+      "hi": "लाजपत नगर"
+     },
+     "aliases": [
+      "lajpat nagar",
+      "lajpatnagar",
+      "लाजपत नगर"
+     ],
+     "x": 3.8,
+     "y": -7.6
+    },
+    {
+     "id": "dillihaat",
+     "name": {
+      "en": "Dilli Haat INA",
+      "hi": "दिल्ली हाट आईएनए"
+     },
+     "aliases": [
+      "dilli haat",
+      "ina market",
+      "ina",
+      "दिल्ली हाट"
+     ],
+     "x": 0.9,
+     "y": -6.5
+    },
+    {
+     "id": "sarojini",
+     "name": {
+      "en": "Sarojini Nagar",
+      "hi": "सरोजिनी नगर"
+     },
+     "aliases": [
+      "sarojini nagar",
+      "sarojini",
+      "सरोजिनी नगर"
+     ],
+     "x": -1.5,
+     "y": -6.5
+    },
+    {
+     "id": "centralsec",
+     "name": {
+      "en": "Central Secretariat",
+      "hi": "केंद्रीय सचिवालय"
+     },
+     "aliases": [
+      "central secretariat",
+      "secretariat",
+      "केंद्रीय सचिवालय"
+     ],
+     "x": -0.6,
+     "y": -2
+    }
+   ],
+   "train": {
+    "kmph": 38,
+    "waitMin": 8,
+    "slabs": [
+     [
+      10,
+      5
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      35,
+      15
+     ],
+     [
+      999,
+      20
+     ]
+    ]
+   },
+   "trainLines": []
+  },
+  {
+   "id": "chennai",
+   "name": {
+    "en": "Chennai",
+    "hi": "चेन्नई",
+    "ta": "சென்னை"
+   },
+   "speechLang": "ta-IN",
+   "auto": {
+    "baseFare": 40,
+    "baseKm": 1.8,
+    "perKm": 18,
+    "kmph": 18,
+    "pickupMin": 4,
+    "seats": 3
+   },
+   "bus": {
+    "kmph": 15,
+    "waitMin": 10,
+    "slabs": [
+     [
+      3,
+      8
+     ],
+     [
+      8,
+      13
+     ],
+     [
+      15,
+      18
+     ],
+     [
+      999,
+      23
+     ]
+    ]
+   },
+   "metro": {
+    "kmph": 34,
+    "waitMin": 5,
+    "entryMin": 3,
+    "fareByKm": [
+     [
+      2,
+      10
+     ],
+     [
+      5,
+      20
+     ],
+     [
+      12,
+      30
+     ],
+     [
+      21,
+      40
+     ],
+     [
+      999,
+      50
+     ]
+    ]
+   },
+   "discounts": {
+    "label": "",
+    "returnPct": 0,
+    "groupPct": 0,
+    "groupMin": 99
+   },
+   "metroLines": [
+    {
+     "id": "green",
+     "name": "Green Line",
+     "color": "#34D399",
+     "stations": [
+      {
+       "id": "central",
+       "name": {
+        "en": "Chennai Central",
+        "ta": "சென்னை சென்ட்ரல்",
+        "hi": "चेन्नई सेंट्रल"
+       },
+       "x": 0,
+       "y": 0,
+       "autoGate": "A"
+      },
+      {
+       "id": "egmore",
+       "name": {
+        "en": "Egmore",
+        "ta": "எழும்பூர்",
+        "hi": "एग्मोर"
+       },
+       "x": -1.2,
+       "y": -0.6,
+       "autoGate": "B"
+      },
+      {
+       "id": "nehrupark",
+       "name": {
+        "en": "Nehru Park",
+        "ta": "நேரு பூங்கா",
+        "hi": "नेहरू पार्क"
+       },
+       "x": -2.2,
+       "y": -0.4,
+       "autoGate": "A"
+      },
+      {
+       "id": "kilpauk",
+       "name": {
+        "en": "Kilpauk",
+        "ta": "கீழ்ப்பாக்கம்",
+        "hi": "किलपॉक"
+       },
+       "x": -3.3,
+       "y": 0.1,
+       "autoGate": "A"
+      },
+      {
+       "id": "pachaiyappas",
+       "name": {
+        "en": "Pachaiyappa's College",
+        "ta": "பச்சையப்பன் கல்லூரி",
+        "hi": "पचैयप्पा कॉलेज"
+       },
+       "x": -4.3,
+       "y": 0.2,
+       "autoGate": "B"
+      },
+      {
+       "id": "shenoynagar",
+       "name": {
+        "en": "Shenoy Nagar",
+        "ta": "செனாய் நகர்",
+        "hi": "शेनॉय नगर"
+       },
+       "x": -5.2,
+       "y": 0.4,
+       "autoGate": "A"
+      },
+      {
+       "id": "annanagareast",
+       "name": {
+        "en": "Anna Nagar East",
+        "ta": "அண்ணா நகர் கிழக்கு",
+        "hi": "अन्ना नगर ईस्ट"
+       },
+       "x": -6.2,
+       "y": 0.8,
+       "autoGate": "B"
+      },
+      {
+       "id": "annanagartower",
+       "name": {
+        "en": "Anna Nagar Tower",
+        "ta": "அண்ணா நகர் டவர்",
+        "hi": "अन्ना नगर टावर"
+       },
+       "x": -7.2,
+       "y": 1,
+       "autoGate": "A"
+      },
+      {
+       "id": "thirumangalam",
+       "name": {
+        "en": "Thirumangalam",
+        "ta": "திருமங்கலம்",
+        "hi": "तिरुमंगलम"
+       },
+       "x": -8.2,
+       "y": 1.1,
+       "autoGate": "B"
+      },
+      {
+       "id": "koyambedu",
+       "name": {
+        "en": "Koyambedu",
+        "ta": "கோயம்பேடு",
+        "hi": "कोयम्बेडु"
+       },
+       "x": -8.6,
+       "y": -0.3,
+       "autoGate": "A"
+      },
+      {
+       "id": "cmbt",
+       "name": {
+        "en": "CMBT",
+        "ta": "சி.எம்.பி.டி",
+        "hi": "सीएमबीटी"
+       },
+       "x": -8.8,
+       "y": -1.3,
+       "autoGate": "C"
+      },
+      {
+       "id": "arumbakkam",
+       "name": {
+        "en": "Arumbakkam",
+        "ta": "அரும்பாக்கம்",
+        "hi": "अरुम्बक्कम"
+       },
+       "x": -8.4,
+       "y": -2.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "vadapalani",
+       "name": {
+        "en": "Vadapalani",
+        "ta": "வடபழனி",
+        "hi": "वडपलनी"
+       },
+       "x": -7.8,
+       "y": -4,
+       "autoGate": "B"
+      },
+      {
+       "id": "ashoknagar",
+       "name": {
+        "en": "Ashok Nagar",
+        "ta": "அசோக் நகர்",
+        "hi": "अशोक नगर"
+       },
+       "x": -7.2,
+       "y": -5.2,
+       "autoGate": "A"
+      },
+      {
+       "id": "ekkattuthangal",
+       "name": {
+        "en": "Ekkattuthangal",
+        "ta": "ஈக்காட்டுத்தாங்கல்",
+        "hi": "एक्काट्टुथांगल"
+       },
+       "x": -6.8,
+       "y": -6.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "alandur",
+       "name": {
+        "en": "Arignar Anna Alandur",
+        "ta": "ஆலந்தூர்",
+        "hi": "आलंदूर"
+       },
+       "x": -6.6,
+       "y": -7.8,
+       "autoGate": "B"
+      },
+      {
+       "id": "stthomasmount",
+       "name": {
+        "en": "St. Thomas Mount",
+        "ta": "பரங்கிமலை",
+        "hi": "सेंट थॉमस माउंट"
+       },
+       "x": -7.4,
+       "y": -8.6,
+       "autoGate": "A"
+      }
+     ]
+    },
+    {
+     "id": "blue",
+     "name": "Blue Line",
+     "color": "#4D7CFF",
+     "stations": [
+      {
+       "id": "central_b",
+       "name": {
+        "en": "Chennai Central",
+        "ta": "சென்னை சென்ட்ரல்",
+        "hi": "चेन्नई सेंट्रल"
+       },
+       "x": 0.1,
+       "y": 0.1,
+       "autoGate": "A"
+      },
+      {
+       "id": "govestate",
+       "name": {
+        "en": "Government Estate",
+        "ta": "அரசினர் தோட்டம்",
+        "hi": "गवर्नमेंट एस्टेट"
+       },
+       "x": 0.3,
+       "y": -1.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "lic",
+       "name": {
+        "en": "LIC",
+        "ta": "எல்.ஐ.சி",
+        "hi": "एलआईसी"
+       },
+       "x": -0.2,
+       "y": -2.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "thousandlights",
+       "name": {
+        "en": "Thousand Lights",
+        "ta": "ஆயிரம் விளக்கு",
+        "hi": "थाउज़ेंड लाइट्स"
+       },
+       "x": -0.6,
+       "y": -3.4,
+       "autoGate": "B"
+      },
+      {
+       "id": "agdms",
+       "name": {
+        "en": "AG-DMS",
+        "ta": "ஏஜி-டிஎம்எஸ்",
+        "hi": "एजी-डीएमएस"
+       },
+       "x": -1.1,
+       "y": -4.4,
+       "autoGate": "A"
+      },
+      {
+       "id": "teynampet",
+       "name": {
+        "en": "Teynampet",
+        "ta": "தேனாம்பேட்டை",
+        "hi": "तेनामपेट"
+       },
+       "x": -1.6,
+       "y": -5.3,
+       "autoGate": "A"
+      },
+      {
+       "id": "nandanam",
+       "name": {
+        "en": "Nandanam",
+        "ta": "நந்தனம்",
+        "hi": "नंदनम"
+       },
+       "x": -2.3,
+       "y": -6.1,
+       "autoGate": "A"
+      },
+      {
+       "id": "saidapet_m",
+       "name": {
+        "en": "Saidapet",
+        "ta": "சைதாப்பேட்டை",
+        "hi": "सैदापेट"
+       },
+       "x": -3.6,
+       "y": -7,
+       "autoGate": "B"
+      },
+      {
+       "id": "littlemount",
+       "name": {
+        "en": "Little Mount",
+        "ta": "சின்னமலை",
+        "hi": "लिटिल माउंट"
+       },
+       "x": -4.4,
+       "y": -7.4,
+       "autoGate": "A"
+      },
+      {
+       "id": "guindy_m",
+       "name": {
+        "en": "Guindy",
+        "ta": "கிண்டி",
+        "hi": "गिंडी"
+       },
+       "x": -5.3,
+       "y": -7.9,
+       "autoGate": "B"
+      },
+      {
+       "id": "alandur",
+       "name": {
+        "en": "Arignar Anna Alandur",
+        "ta": "ஆலந்தூர்",
+        "hi": "आलंदूर"
+       },
+       "x": -6.6,
+       "y": -7.8,
+       "autoGate": "B"
+      },
+      {
+       "id": "nanganallur",
+       "name": {
+        "en": "Nanganallur Road",
+        "ta": "நங்கநல்லூர் சாலை",
+        "hi": "नंगनल्लूर रोड"
+       },
+       "x": -7.6,
+       "y": -9.2,
+       "autoGate": "A"
+      },
+      {
+       "id": "meenambakkam_m",
+       "name": {
+        "en": "Meenambakkam",
+        "ta": "மீனம்பாக்கம்",
+        "hi": "मीनमबक्कम"
+       },
+       "x": -8,
+       "y": -10.8,
+       "autoGate": "A"
+      },
+      {
+       "id": "airport_m",
+       "name": {
+        "en": "Chennai Airport",
+        "ta": "சென்னை விமான நிலையம்",
+        "hi": "चेन्नई एयरपोर्ट"
+       },
+       "x": -8.4,
+       "y": -12,
+       "autoGate": "C"
+      }
+     ]
+    }
+   ],
+   "busRoutes": [
+    {
+     "id": "mtc27b",
+     "name": "MTC 27B",
+     "stops": [
+      {
+       "name": {
+        "en": "Chennai Central",
+        "ta": "சென்ட்ரல்",
+        "hi": "सेंट्रल"
+       },
+       "x": 0,
+       "y": 0
+      },
+      {
+       "name": {
+        "en": "Egmore",
+        "ta": "எழும்பூர்",
+        "hi": "एग्मोर"
+       },
+       "x": -1.2,
+       "y": -0.8
+      },
+      {
+       "name": {
+        "en": "Kilpauk",
+        "ta": "கீழ்ப்பாக்கம்",
+        "hi": "किलपॉक"
+       },
+       "x": -3.3,
+       "y": 0.2
+      },
+      {
+       "name": {
+        "en": "Anna Nagar",
+        "ta": "அண்ணா நகர்",
+        "hi": "अन्ना नगर"
+       },
+       "x": -7,
+       "y": 1.3
+      },
+      {
+       "name": {
+        "en": "Koyambedu",
+        "ta": "கோயம்பேடு",
+        "hi": "कोयम्बेडु"
+       },
+       "x": -8.6,
+       "y": -0.4
+      }
+     ]
+    },
+    {
+     "id": "mtc12",
+     "name": "MTC 12",
+     "stops": [
+      {
+       "name": {
+        "en": "Marina Beach",
+        "ta": "மெரினா",
+        "hi": "मरीना बीच"
+       },
+       "x": 2.4,
+       "y": -3.6
+      },
+      {
+       "name": {
+        "en": "Mylapore",
+        "ta": "மயிலாப்பூர்",
+        "hi": "मायलापुर"
+       },
+       "x": 0.8,
+       "y": -5
+      },
+      {
+       "name": {
+        "en": "T Nagar",
+        "ta": "தி.நகர்",
+        "hi": "टी नगर"
+       },
+       "x": -5.6,
+       "y": -4.6
+      },
+      {
+       "name": {
+        "en": "Ashok Nagar",
+        "ta": "அசோக் நகர்",
+        "hi": "अशोक नगर"
+       },
+       "x": -7,
+       "y": -5
+      },
+      {
+       "name": {
+        "en": "Vadapalani",
+        "ta": "வடபழனி",
+        "hi": "वडपलनी"
+       },
+       "x": -7.8,
+       "y": -4.1
+      }
+     ]
+    },
+    {
+     "id": "mtc70v",
+     "name": "MTC 70V",
+     "stops": [
+      {
+       "name": {
+        "en": "Chennai Airport",
+        "ta": "விமான நிலையம்",
+        "hi": "एयरपोर्ट"
+       },
+       "x": -8.5,
+       "y": -12.1
+      },
+      {
+       "name": {
+        "en": "Pallavaram",
+        "ta": "பல்லாவரம்",
+        "hi": "पल्लावरम"
+       },
+       "x": -9.3,
+       "y": -13.7
+      },
+      {
+       "name": {
+        "en": "Chromepet",
+        "ta": "குரோம்பேட்டை",
+        "hi": "क्रोमपेट"
+       },
+       "x": -10.2,
+       "y": -15.5
+      },
+      {
+       "name": {
+        "en": "Tambaram",
+        "ta": "தாம்பரம்",
+        "hi": "तांबरम"
+       },
+       "x": -11.6,
+       "y": -18.1
+      },
+      {
+       "name": {
+        "en": "Vandalur Zoo",
+        "ta": "வண்டலூர்",
+        "hi": "वंडलूर"
+       },
+       "x": -13.2,
+       "y": -21.5
+      },
+      {
+       "name": {
+        "en": "Kilambakkam Bus Terminus",
+        "ta": "கிளாம்பாக்கம்",
+        "hi": "किलांबक्कम"
+       },
+       "x": -13.9,
+       "y": -22.9
+      }
+     ]
+    }
+   ],
+   "landmarks": [
+    {
+     "id": "central",
+     "name": {
+      "en": "Chennai Central",
+      "ta": "சென்னை சென்ட்ரல்",
+      "hi": "चेन्नई सेंट्रल"
+     },
+     "aliases": [
+      "chennai central",
+      "central",
+      "central station",
+      "சென்ட்ரல்",
+      "சென்னை சென்ட்ரல்"
+     ],
+     "x": 0,
+     "y": 0.1
+    },
+    {
+     "id": "marina",
+     "name": {
+      "en": "Marina Beach",
+      "ta": "மெரினா பீச்",
+      "hi": "मरीना बीच"
+     },
+     "aliases": [
+      "marina beach",
+      "marina",
+      "மெரினா",
+      "மெரினா பீச்"
+     ],
+     "x": 2.4,
+     "y": -3.6
+    },
+    {
+     "id": "tnagar",
+     "name": {
+      "en": "T Nagar",
+      "ta": "தி.நகர்",
+      "hi": "टी नगर"
+     },
+     "aliases": [
+      "t nagar",
+      "tnagar",
+      "thyagaraya nagar",
+      "தி நகர்",
+      "தி.நகர்",
+      "டி நகர்"
+     ],
+     "x": -5.4,
+     "y": -4.9
+    },
+    {
+     "id": "annanagar",
+     "name": {
+      "en": "Anna Nagar",
+      "ta": "அண்ணா நகர்",
+      "hi": "अन्ना नगर"
+     },
+     "aliases": [
+      "anna nagar",
+      "annanagar",
+      "அண்ணா நகர்",
+      "अन्ना नगर"
+     ],
+     "x": -7.1,
+     "y": 1.2
+    },
+    {
+     "id": "ashoknagar",
+     "name": {
+      "en": "Ashok Nagar",
+      "ta": "அசோக் நகர்",
+      "hi": "अशोक नगर"
+     },
+     "aliases": [
+      "ashok nagar",
+      "ashoknagar",
+      "அசோக் நகர்",
+      "अशोक नगर"
+     ],
+     "x": -7.1,
+     "y": -5.1
+    },
+    {
+     "id": "koyambedu",
+     "name": {
+      "en": "Koyambedu",
+      "ta": "கோயம்பேடு",
+      "hi": "कोयम्बेडु"
+     },
+     "aliases": [
+      "koyambedu",
+      "koyambedu market",
+      "கோயம்பேடு"
+     ],
+     "x": -8.6,
+     "y": -0.5
+    },
+    {
+     "id": "vadapalani",
+     "name": {
+      "en": "Vadapalani",
+      "ta": "வடபழனி",
+      "hi": "वडपलनी"
+     },
+     "aliases": [
+      "vadapalani",
+      "vadapalani temple",
+      "வடபழனி"
+     ],
+     "x": -7.8,
+     "y": -4.1
+    },
+    {
+     "id": "guindy",
+     "name": {
+      "en": "Guindy",
+      "ta": "கிண்டி",
+      "hi": "गिंडी"
+     },
+     "aliases": [
+      "guindy",
+      "கிண்டி"
+     ],
+     "x": -5.4,
+     "y": -7.6
+    },
+    {
+     "id": "egmore",
+     "name": {
+      "en": "Egmore",
+      "ta": "எழும்பூர்",
+      "hi": "एग्मोर"
+     },
+     "aliases": [
+      "egmore",
+      "எழும்பூர்",
+      "egmore station",
+      "egmore railway station",
+      "எழும்பூர் ரயில் நிலையம்"
+     ],
+     "x": -1.2,
+     "y": -0.8
+    },
+    {
+     "id": "mylapore",
+     "name": {
+      "en": "Mylapore",
+      "ta": "மயிலாப்பூர்",
+      "hi": "मायलापुर"
+     },
+     "aliases": [
+      "mylapore",
+      "kapaleeshwarar temple",
+      "மயிலாப்பூர்"
+     ],
+     "x": 0.8,
+     "y": -5
+    },
+    {
+     "id": "stthomasmount",
+     "name": {
+      "en": "St. Thomas Mount",
+      "ta": "பரங்கிமலை",
+      "hi": "सेंट थॉमस माउंट"
+     },
+     "aliases": [
+      "st thomas mount",
+      "parangimalai",
+      "பரங்கிமலை"
+     ],
+     "x": -7.4,
+     "y": -8.7
+    },
+    {
+     "id": "kilambakkam",
+     "name": {
+      "en": "Kilambakkam Bus Terminus",
+      "ta": "கிளாம்பாக்கம் பேருந்து முனையம்",
+      "hi": "किलांबक्कम बस टर्मिनस"
+     },
+     "aliases": [
+      "kilambakkam",
+      "kilambakam",
+      "kilambakkam bus terminus",
+      "kilambakkam bus stand",
+      "kcbt",
+      "klambakkam",
+      "கிளாம்பாக்கம்",
+      "किलांबक्कम"
+     ],
+     "x": -13.9,
+     "y": -23
+    },
+    {
+     "id": "tambaram",
+     "name": {
+      "en": "Tambaram",
+      "ta": "தாம்பரம்",
+      "hi": "तांबरम"
+     },
+     "aliases": [
+      "tambaram",
+      "thambaram",
+      "தாம்பரம்",
+      "तांबरम"
+     ],
+     "x": -11.7,
+     "y": -18.2
+    },
+    {
+     "id": "chennaiairport",
+     "name": {
+      "en": "Chennai Airport",
+      "ta": "சென்னை விமான நிலையம்",
+      "hi": "चेन्नई एयरपोर्ट"
+     },
+     "aliases": [
+      "chennai airport",
+      "airport",
+      "meenambakkam airport",
+      "விமான நிலையம்",
+      "ஏர்போர்ட்",
+      "एयरपोर्ट"
+     ],
+     "x": -8.5,
+     "y": -12.2
+    },
+    {
+     "id": "saidapet",
+     "name": {
+      "en": "Saidapet",
+      "ta": "சைதாப்பேட்டை",
+      "hi": "सैदापेट"
+     },
+     "aliases": [
+      "saidapet",
+      "சைதாப்பேட்டை"
+     ],
+     "x": -3.7,
+     "y": -7.1
+    },
+    {
+     "id": "chromepet",
+     "name": {
+      "en": "Chromepet",
+      "ta": "குரோம்பேட்டை",
+      "hi": "क्रोमपेट"
+     },
+     "aliases": [
+      "chromepet",
+      "குரோம்பேட்டை"
+     ],
+     "x": -10.2,
+     "y": -15.6
+    },
+    {
+     "id": "vandalur",
+     "name": {
+      "en": "Vandalur Zoo",
+      "ta": "வண்டலூர் பூங்கா",
+      "hi": "वंडलूर चिड़ियाघर"
+     },
+     "aliases": [
+      "vandalur",
+      "vandalur zoo",
+      "வண்டலூர்"
+     ],
+     "x": -13.2,
+     "y": -21.7
+    }
+   ],
+   "trainLines": [
+    {
+     "id": "suburban",
+     "name": "Suburban (Beach–Chengalpattu)",
+     "color": "#FF6FD8",
+     "stations": [
+      {
+       "id": "egmore_r",
+       "name": {
+        "en": "Chennai Egmore",
+        "ta": "சென்னை எழும்பூர்",
+        "hi": "चेन्नई एग्मोर"
+       },
+       "x": -1.3,
+       "y": -0.7,
+       "autoGate": "Platform 1"
+      },
+      {
+       "id": "chetpet",
+       "name": {
+        "en": "Chetpet",
+        "ta": "சேத்துப்பட்டு",
+        "hi": "चेटपेट"
+       },
+       "x": -2.4,
+       "y": -1.3,
+       "autoGate": "A"
+      },
+      {
+       "id": "nungambakkam",
+       "name": {
+        "en": "Nungambakkam",
+        "ta": "நுங்கம்பாக்கம்",
+        "hi": "नुंगमबक्कम"
+       },
+       "x": -3.6,
+       "y": -2.4,
+       "autoGate": "A"
+      },
+      {
+       "id": "kodambakkam",
+       "name": {
+        "en": "Kodambakkam",
+        "ta": "கோடம்பாக்கம்",
+        "hi": "कोडमबक्कम"
+       },
+       "x": -4.6,
+       "y": -3.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "mambalam",
+       "name": {
+        "en": "Mambalam",
+        "ta": "மாம்பலம்",
+        "hi": "माम्बलम"
+       },
+       "x": -5,
+       "y": -4.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "saidapet_r",
+       "name": {
+        "en": "Saidapet",
+        "ta": "சைதாப்பேட்டை",
+        "hi": "सैदापेट"
+       },
+       "x": -3.8,
+       "y": -7.1,
+       "autoGate": "A"
+      },
+      {
+       "id": "guindy_r",
+       "name": {
+        "en": "Guindy",
+        "ta": "கிண்டி",
+        "hi": "गिंडी"
+       },
+       "x": -5.2,
+       "y": -8.1,
+       "autoGate": "A"
+      },
+      {
+       "id": "stthomas_r",
+       "name": {
+        "en": "St. Thomas Mount",
+        "ta": "பரங்கிமலை",
+        "hi": "सेंट थॉमस माउंट"
+       },
+       "x": -7.3,
+       "y": -8.8,
+       "autoGate": "A"
+      },
+      {
+       "id": "meenambakkam_r",
+       "name": {
+        "en": "Meenambakkam",
+        "ta": "மீனம்பாக்கம்",
+        "hi": "मीनमबक्कम"
+       },
+       "x": -8.1,
+       "y": -10.9,
+       "autoGate": "A"
+      },
+      {
+       "id": "tirusulam",
+       "name": {
+        "en": "Tirusulam (Airport)",
+        "ta": "திரிசூலம்",
+        "hi": "तिरुसुलम"
+       },
+       "x": -8.6,
+       "y": -12.2,
+       "autoGate": "A"
+      },
+      {
+       "id": "pallavaram",
+       "name": {
+        "en": "Pallavaram",
+        "ta": "பல்லாவரம்",
+        "hi": "पल्लावरम"
+       },
+       "x": -9.3,
+       "y": -13.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "chromepet",
+       "name": {
+        "en": "Chromepet",
+        "ta": "குரோம்பேட்டை",
+        "hi": "क्रोमपेट"
+       },
+       "x": -10.2,
+       "y": -15.4,
+       "autoGate": "A"
+      },
+      {
+       "id": "tambaram",
+       "name": {
+        "en": "Tambaram",
+        "ta": "தாம்பரம்",
+        "hi": "तांबरम"
+       },
+       "x": -11.6,
+       "y": -18,
+       "autoGate": "A"
+      },
+      {
+       "id": "perungalathur",
+       "name": {
+        "en": "Perungalathur",
+        "ta": "பெருங்களத்தூர்",
+        "hi": "पेरुंगलथुर"
+       },
+       "x": -12.4,
+       "y": -19.6,
+       "autoGate": "A"
+      },
+      {
+       "id": "vandalur",
+       "name": {
+        "en": "Vandalur",
+        "ta": "வண்டலூர்",
+        "hi": "वंडलूर"
+       },
+       "x": -13.1,
+       "y": -21.4,
+       "autoGate": "A"
+      }
+     ]
+    }
+   ],
+   "train": {
+    "kmph": 38,
+    "waitMin": 8,
+    "slabs": [
+     [
+      10,
+      5
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      35,
+      15
+     ],
+     [
+      999,
+      20
+     ]
+    ]
+   }
+  }
+ ]
+}
