@@ -28,7 +28,7 @@ You talk; Bolq does the app-switching. It understands Hindi, English, Tamil and 
 
 > **Fastest way to try it:** open **https://bolq.vercel.app** in Chrome, or install the [Android APK](https://github.com/ashfaque-rifaye/bolq/releases/latest). To run it yourself, `docker compose up --build` works with **zero keys** ([Run it](#run-it-in-60-seconds)).
 
-**Contents:** [Problem](#the-problem) · [What it does](#what-it-does) · [Results](#results) · [How it works](#how-it-works) · [Reference](#product-reference) · [Safety](#safety-and-limits) · [AI and cost](#ai-cost-and-monitoring) · [Run it](#run-it-in-60-seconds) · [Configuration](#configuration) · [API](#api) · [Layout](#project-layout) · [Demo](#how-the-demo-was-made) · [Notes](#notes)
+**Contents:** [Problem](#the-problem) · [What it does](#what-it-does) · [How it connects to apps](#how-bolq-connects-to-your-apps) · [Results](#results) · [How it works](#how-it-works) · [Reference](#product-reference) · [Safety](#safety-and-limits) · [AI and cost](#ai-cost-and-monitoring) · [Run it](#run-it-in-60-seconds) · [Configuration](#configuration) · [API](#api) · [Layout](#project-layout) · [Demo](#how-the-demo-was-made) · [Notes](#notes)
 
 ## The problem
 
@@ -68,7 +68,7 @@ Places come from OpenStreetMap (Photon), biased to your city. Roads come from OS
 
 <img src="docs/img/booked.jpg" width="820" alt="Booked: driver, vehicle, plate and OTP" />
 
-One agent per app (Uber, Ola, Rapido, Namma Yatri) quotes in parallel; Bolq ranks them and explains the pick. After booking it says the driver, vehicle, plate and OTP, shows the driver approaching, and answers "driver kahan hai?" and "OTP kya hai?". Every ride is kept in **Your rides** with app, driver, plate, OTP and time ([`src/lib/bookings.ts`](src/lib/bookings.ts)).
+One helper per app (Uber, Ola, Rapido, Namma Yatri) quotes in parallel; Bolq ranks them and explains the pick (how each app is reached: [How Bolq connects to your apps](#how-bolq-connects-to-your-apps)). After booking it says the driver, vehicle, plate and OTP, shows the driver approaching, and answers "driver kahan hai?" and "OTP kya hai?". Every ride is kept in **Your rides** with app, driver, plate, OTP and time ([`src/lib/bookings.ts`](src/lib/bookings.ts)).
 
 ### 5. Scheduled rides that are ready when you land
 
@@ -106,6 +106,27 @@ Light and dark follow the phone or a one-tap toggle. On wide screens (Galaxy Z F
 **All screens** (real captures from the app, light mode):
 
 <img src="docs/img/screens.png" width="100%" alt="Grid of 16 real Bolq screens: intro, setup, apps, payments, UPI PIN, voice, options, agents, live ride, paid, landing, Delhi options, ticket, guide, dark mode" />
+
+## How Bolq connects to your apps
+
+<img src="docs/img/connections.jpg" width="100%" alt="How Bolq connects: you speak to the Bolq voice agent, which reaches maps and transit data, the ONDC network, ride-app partner APIs and app links, and your own UPI app" />
+
+Today you open four ride apps to compare, a maps app for the metro, and a UPI app to pay. Bolq sits in front of all of them: **one voice agent with a small helper (an "adapter") for each app**. You speak once; the agent asks every helper in parallel, puts the answers side by side, books through the one you pick, and hands the payment to your own UPI app. You never type into the other apps, and Bolq remembers every booking, driver and OTP in one place.
+
+Each helper uses the most direct door that app offers:
+
+| Connects to | How it connects in production | What this version does |
+|---|---|---|
+| **Maps and transit** | OpenStreetMap places (Photon), roads (OSRM), and every metro and suburban line in India | **Live now:** [`server/geo.ts`](server/geo.ts), [`server/trip.ts`](server/trip.ts) |
+| **Namma Yatri** (and other ONDC ride providers) | The open ONDC network (Beckn protocol): `search → select → init → confirm → status` returns real fares, the driver, the vehicle and the OTP. No private partnership needed. | Fares from a per-app price model; booking, driver and OTP are test data |
+| **Metro and local-train tickets** | ONDC ticketing for transit operators on the network: the same four calls return a QR ticket valid at the gates | The same four calls are served in ONDC's shape ([`/api/beckn/*`](server/index.ts)) and return an HMAC-signed QR; not a real operator ticket |
+| **Uber, Ola, Rapido** | Partner APIs where the company offers one (live fares, booking, driver, OTP). Otherwise Bolq hands off: it opens the app with pickup and drop already filled in, and you confirm there. | Fares from a per-app price model (surge and ETA included); booking, driver and OTP are test data |
+| **Which apps are on the phone** | Android lets an app check which of a declared list of apps are installed (package visibility); Bolq asks only for ride and UPI apps, after you agree | The scan shows a fixed list |
+| **Paying** | Every payment goes to **your own UPI app**: a standard `upi://pay` link carries the payee and exact amount, and you approve there with your PIN or fingerprint. The weekly voice limit is a UPI AutoPay mandate you approve once; small fares can use UPI Lite. Bolq never sees the PIN or holds money. | Real `upi://pay` links are built ([`shared/upi.ts`](shared/upi.ts)); the PIN screen is a stand-in and no money moves |
+| **Your trip history** | Bolq's own bookings, plus ride history from apps you link, where the partner allows it, with your consent | Sample history per city plus Bolq's own bookings |
+| **Driver updates and OTP** | Status callbacks from the provider (ONDC `on_status`, partner webhooks) | Generated per booking; spoken and shown the same way |
+
+What Bolq adds on top of the apps: one sentence instead of five apps, every option side by side with time and cost, the choice explained, payment kept in your own UPI app under limits you set, and the driver, plate and OTP read out when you need them (for example, as you land).
 
 ## Results
 
@@ -295,7 +316,7 @@ Everything is optional. Copy [`.env.example`](.env.example) to `.env`.
 
 ## How the demo was made
 
-The demo video (2:59) was cut in Remotion from real screen recordings of the app (headless Chrome at phone size, light mode), with the rider's lines spoken by a person and Bolq's replies in Bolq's own Chirp 3 HD voice. B-roll and the intro clips were generated in Google Flow (Veo 3.1); the music and sound effects were synthesized in code. The video project and renders are kept outside this repository.
+The demo video (2:59, in 1080p and 4K) was cut in Remotion from real screen recordings of the app (headless Chrome at phone size, light mode), with the rider's lines spoken by a person and Bolq's replies and narration in Bolq's own Chirp 3 HD voice. It ends with the architecture: how Bolq connects to each app. B-roll and the intro clips were generated in Google Flow (Veo 3.1); the music and sound effects were synthesized in code. The video project and renders are kept outside this repository.
 
 ## Notes
 

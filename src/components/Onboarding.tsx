@@ -269,7 +269,7 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
       {step === "rides" && (
         <div className="stagger onb-body">
           <h1>Your <span className="grad">ride apps</span></h1>
-          <p className="lead">Found on your phone. Linked apps let my agents compare and book inside them, and use their wallets.</p>
+          <p className="lead">Found on your phone. Linked apps get a Bolq helper that checks their fares for you, books in the one you pick, and brings the driver and OTP back here.</p>
           <Constellation items={APP_IDS.map((a) => ({ id: a, name: RIDE_APPS[a].name, on: linked.rideApps.includes(a), busy: linking.includes(a), sub: linking.includes(a) ? "Connecting…" : linked.rideApps.includes(a) ? (RIDE_APPS[a].wallet ? `${RIDE_APPS[a].wallet} ₹${DEMO_WALLET[a] ?? 0}` : "Linked") : "Tap to link" }))} onTap={(id) => toggleRide(id as AppId)} />
           <div className="foot">{primary(`Link ${linked.rideApps.length || "these"} apps`, next, "say “sab jod do” or an app name")}</div>
         </div>
@@ -278,7 +278,7 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
       {step === "upi" && (
         <div className="stagger onb-body">
           <h1>Your <span className="grad">UPI apps</span></h1>
-          <p className="lead">Pick the ones you use. The main one pays unless you say otherwise.</p>
+          <p className="lead">Payments always open in your own UPI app, with the exact amount filled in. You approve there; Bolq never sees your PIN.</p>
           <Constellation items={UPI_IDS.map((u) => ({ id: u, name: UPI_APPS[u].name, on: linked.upi.includes(u), main: linked.primaryUpi === u, sub: linked.upi.includes(u) ? (linked.primaryUpi === u ? "Main app" : "Linked") : "Tap to link" }))} onTap={(id) => toggleUpi(id as UpiApp)} />
           {linked.upi.length > 1 && <><div className="eyebrow" style={{ margin: "14px 0 8px" }}>Main UPI app</div><div className="seg">{linked.upi.map((u) => <button key={u} className={`pill sm ${linked.primaryUpi === u ? "on" : ""}`} onClick={() => setLinked({ ...linked, primaryUpi: u })}>{UPI_APPS[u].name}</button>)}</div></>}
           <div className="foot">{primary("Continue", next, "or say “Google Pay main rakho”")}</div>
