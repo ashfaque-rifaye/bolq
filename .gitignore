@@ -1,0 +1,25 @@
+node_modules
+dist
+data
+.env
+.env.*
+!.env.example
+assets-src/
+*.log
+.DS_Store
+.claude/settings.local.json
+# private notes and drafts
+RULES.md
+round1/
+
+# Android build output and local SDK path
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+# old demo notes
+docs/DEMO_VIDEO.md
+# generated media (videos stay out of git except the small in-app loops)
+*.webm
+.claude/

@@ -1,0 +1,43 @@
+{
+  "name": "bolq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bolq: a voice-first travel companion for Indian public transport. Say where you're going; it plans, pays and books.",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n api,web -c magenta,cyan \"tsx watch server/index.ts\" \"vite\"",
+    "build": "vite build",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "usage": "tsx scripts/usage.ts",
+    "icons": "tsx scripts/gen-icons.ts",
+    "android": "vite build && cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@fontsource/dm-serif-display": "^5.1.0",
+    "@fontsource/plus-jakarta-sans": "^5.1.0",
+    "express": "^4.21.2",
+    "maplibre-gl": "^4.7.1",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "simple-icons": "^13.21.0",
+    "tsx": "^4.19.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}

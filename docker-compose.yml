@@ -1,0 +1,19 @@
+services:
+  bolq:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # All optional. The app starts and works fully without any of these.
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - SARVAM_SPEAKER=${SARVAM_SPEAKER:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - LLM_BUDGET_USD=${LLM_BUDGET_USD:-2}
+      - TICKET_SECRET=${TICKET_SECRET:-}
+    volumes:
+      - bolq-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bolq-data:
