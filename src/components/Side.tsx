@@ -35,10 +35,14 @@ export function Side({ device, setDevice }: { device: Device; setDevice: (d: Dev
         <li><Icon name="shield" size={18} /><span><b>Tiered voice pay:</b> “haan” for small fares, fingerprint or the UPI app's PIN above.</span></li>
         <li><Icon name="route" size={18} /><span><b>All of India:</b> real maps, every metro and local-train line, auto and cab on real roads.</span></li>
       </ul>
+      <a className="android-badge" href="https://github.com/ashfaque-rifaye/bolq/releases/latest" target="_blank" rel="noreferrer">
+        <span className="android-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z" /></svg></span>
+        <span><b>Also a native Android app</b><small>Download the APK · same app, phone's own mic and GPS</small></span>
+      </a>
       {qr && (
         <div className="qr">
           <img src={qr} alt="QR code to open Bolq on your phone" />
-          <span>Scan to open on your phone. Works best in Chrome on Android.</span>
+          <span>Scan to open on your phone, or install the Android app.</span>
         </div>
       )}
     </aside>
