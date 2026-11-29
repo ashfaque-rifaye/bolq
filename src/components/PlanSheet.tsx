@@ -129,7 +129,7 @@ export function PlanSheet({ agent, stage }: { agent: Agent; stage: { set: PlanSe
         <button className="btn iri" onClick={agent.confirm}>
           <Icon name="bolt" size={18} /> {split.now > 0 ? `Haan, book karo · ₹${split.now}` : "Find the best auto"}
         </button>
-        <button className={`mic ${agent.busy === "listening" ? "live" : ""}`} style={{ width: 58, height: 58, flex: "none" }} onClick={agent.toggleMic} aria-label="Answer by voice"><Icon name="mic" size={24} /></button>
+        <button className={`mic ${agent.busy === "listening" ? "listening" : ""}`} style={{ width: 58, height: 58, flex: "none" }} onClick={agent.toggleMic} aria-label="Answer by voice"><Icon name="mic" size={24} /></button>
       </div>
       <p className="hint">Say <b>“haan, book karo”</b> · <b>“nahi, sabse jaldi wala”</b> · <b>“map dikhao”</b> · <b>“ruko”</b></p>
     </div>

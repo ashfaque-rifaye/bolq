@@ -145,7 +145,7 @@ export function VoiceScreen({ agent, settings, onClose, onBack, onCity, onLang }
 
       <div className="dock">
         <button className="side-btn" onClick={() => agent.setKeyboard(!keyboard)} aria-label={keyboard ? "Hide keyboard" : "Type instead"}><Icon name="keyboard" size={20} /></button>
-        <button className={`mic ${busy === "listening" ? "live" : ""}`} onClick={agent.toggleMic} aria-label={busy === "listening" ? "Stop listening" : "Speak"}><Icon name="mic" size={30} stroke={2.2} /></button>
+        <button className={`mic ${busy === "listening" ? "listening" : ""}`} onClick={agent.toggleMic} aria-label={busy === "listening" ? "Stop listening" : "Speak"}><Icon name="mic" size={30} stroke={2.2} /></button>
         <button className="side-btn" onClick={closeVoice} aria-label="Close voice"><Icon name="x" size={20} /></button>
       </div>
 

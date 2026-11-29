@@ -344,8 +344,8 @@ input, textarea { font: inherit; color: inherit; }
   transition: transform 0.3s var(--spring);
 }
 .mic:active { transform: scale(0.9); }
-.mic.live::before, .mic.live::after { content: ""; pointer-events: none; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255, 111, 216, 0.55); animation: ringOut 1.6s var(--ease) infinite; }
-.mic.live::after { animation-delay: 0.8s; }
+.mic.listening::before, .mic.listening::after { content: ""; pointer-events: none; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255, 111, 216, 0.55); animation: ringOut 1.6s var(--ease) infinite; }
+.mic.listening::after { animation-delay: 0.8s; }
 
 /* ===================== sheets ===================== */
 .sheet-scrim { position: absolute; inset: 0; background: var(--scrim); backdrop-filter: blur(2px); z-index: 35; animation: fadeIn 0.3s both; }
@@ -458,7 +458,7 @@ input, textarea { font: inherit; color: inherit; }
 .err { color: var(--red); font-size: 13px; font-weight: 600; min-height: 18px; }
 
 /* ===================== live ride ===================== */
-.live { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--bg); animation: voiceIn 0.5s var(--ease) both; }
+section.live { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--bg); animation: voiceIn 0.5s var(--ease) both; }
 .live-map { background: var(--map-bg); position: relative; height: 46%; min-height: 280px; overflow: hidden; }
 .live-map::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
 .live-panel { flex: 1; overflow-y: auto; padding: 0 18px 24px; margin-top: -30px; position: relative; z-index: 2; scrollbar-width: none; }
@@ -1041,7 +1041,7 @@ input, textarea { font: inherit; color: inherit; }
   .tabbar { left: auto; right: 14px; width: calc(46% - 28px); }
   .phone.duo .home-sheet, .phone.duo .trip-sheet { width: calc(50% - 14px); }
   .phone.duo .tabbar { width: calc(50% - 42px); }
-  .onb, .intro2, .voice, .ticket-screen, .live { padding-left: max(20px, calc(50% - 250px)); padding-right: max(20px, calc(50% - 250px)); }
+  .onb, .intro2, .voice, .ticket-screen, section.live { padding-left: max(20px, calc(50% - 250px)); padding-right: max(20px, calc(50% - 250px)); }
   .phone.duo .onb, .phone.duo .intro2, .phone.duo .voice { padding-left: 22px; padding-right: calc(50% + 36px); }
 }
 
