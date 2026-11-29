@@ -55,7 +55,7 @@ export const geo = {
   search: (q: string, near?: GeoPoint) => j<(GeoPoint & { kind: string })[]>(`/api/geo/search?q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`),
   reverse: (lat: number, lon: number) => j<(GeoPoint & { kind: string }) | null>(`/api/geo/reverse?lat=${lat}&lon=${lon}`),
   understand: (text: string, near?: GeoPoint) => j<{ ask: TripAsk | null; from: GeoPoint | null; to: GeoPoint | null; check?: boolean }>("/api/understand", { text, near, area: near ? [near.name, near.sub].filter(Boolean).join(", ") : "" }, 15000),
-  plan: (from: GeoPoint, to: GeoPoint, pax = 1, when?: string) => j<TripPlan>("/api/trip/plan", { from, to, pax, when }, 30000),
+  plan: (from: GeoPoint, to: GeoPoint, pax = 1, when?: string, isReturn = false) => j<TripPlan>("/api/trip/plan", { from, to, pax, when, isReturn }, 30000),
 };
 
 // ---------- recents & scheduled ----------

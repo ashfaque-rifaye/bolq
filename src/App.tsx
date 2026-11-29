@@ -97,7 +97,7 @@ export default function App() {
     if (!u.ask || (!u.to && !u.from)) return false;
     if (u.check) { const p = u.to ?? u.from!; return `${p.name}${p.sub ? `, ${p.sub.split(",").slice(-1)[0].trim()}` : ""}`; }
     setVoiceOpen(false);
-    setTrip({ from: u.from ?? hereRef.current, to: u.to, mode: u.ask.mode, when: u.ask.when, pax: u.ask.pax, pref: u.ask.pref, book: u.ask.book, text });
+    setTrip({ from: u.from ?? hereRef.current, to: u.to, mode: u.ask.mode, when: u.ask.when, pax: u.ask.pax, pref: u.ask.pref, book: u.ask.book, isReturn: u.ask.isReturn, text });
     return true;
   };
   const agent = useAgent({ settings, setSettings, wallet, setWallet, addTicket, addRide, aiEnabled: ai === "enabled", rideAnswer: ride.answer, tripVoice: (t) => tripVoiceRef.current?.(t) ?? false, geoTrip });

@@ -56,12 +56,13 @@ When you start talking, Bolq suggests your usual trip for this time and day ("Is
 
 <img src="docs/img/options.jpg" width="820" alt="Delhi: metro plus auto, bike taxi, with times and costs" />
 
-Places come from OpenStreetMap (Photon), biased to your city. Roads come from OSRM. Transit runs over **132 metro and suburban lines with 2,288 station stops in 17 cities** ([`shared/transit-india.json`](shared/transit-india.json)), with interchanges, walking and first/last-mile autos. Each option shows leave and arrive times, the total, what you pay now versus on the way, and tags (best, cheapest, fastest, least walking).
+Places come from OpenStreetMap (Photon), biased to your city. Roads come from OSRM. Transit runs over **132 metro and suburban lines with 2,288 station stops in 17 cities** ([`shared/transit-india.json`](shared/transit-india.json)), with interchanges, walking and first/last-mile autos. Each option shows leave and arrive times, the total, what you pay now versus on the way, and tags (best, cheapest, fastest, least walking). Group size and return trips are understood ("hum teen log hain", "wapas bhi aana hai"), and city metro discounts are applied: Indore Metro gives 35% off for groups of 3+ or 30% off returns, the larger one, never both.
 
 | Say | You see |
 |---|---|
 | "Hey Bolq, I want to go from Kempegowda airport to Google campus." | Local train + Metro + auto ₹197 (104 min), Auto ₹738 (70 min), Cab ₹816 (71 min) |
 | "Kal subah 8 baje Rajiv Chowk se Delhi airport jaana padega. Metro se kaise jaana hai?" | Metro + auto ₹73 (43 min, ₹43 metro ticket now), Bike taxi ₹157 (36 min) |
+| "Rajwada se Super Corridor jaana hai, hum teen log hain, wapas bhi aana hai, sabse sasta batao" (Indore) | 3 people, return: Auto ₹324, Cab ₹508, Metro + auto ₹315 with the Indore Metro 35% group discount (₹63 saved); read back before booking |
 | "book a ride from egg more to perun goody" (misheard) | Corrected to Egmore → Perungudi, Chennai; Bike taxi ₹150, Local train + auto ₹110, Local train ₹15, Auto ₹351 |
 
 ### 4. Agents compare the ride apps, book, and read out the OTP
@@ -145,7 +146,7 @@ Ride bookings, drivers, OTPs and payments in these runs are demo data (see [Note
 
 | Check | Result |
 |---|---|
-| Test suite (`npm test`) | 21 / 21 pass in 1.19 s: Hinglish, Devanagari, Tamil and English trips, misheard landmarks, intents, payment tiers, Chennai multi-leg plan, ride quotes, city tariffs |
+| Test suite (`npm test`) | 23 / 23 pass: Hinglish, Devanagari, Tamil and English trips, misheard landmarks, intents, payment tiers, Chennai multi-leg plan, ride quotes, city tariffs, the Round 1 Indore sentence, Indore Metro discounts |
 | Live latency, bolq.vercel.app (n = 6 each, from a home connection in India) | place search p50 0.53 s / p90 1.15 s · trip plan 0.64 / 1.19 s · understand (rules) 0.55 / 1.22 s · understand (with Gemini) 1.24 / 1.74 s · Chirp voice reply 0.37 / 1.00 s |
 | Chirp 3 HD voice (local ledger, n = 96) | p50 973 ms, p90 7,172 ms (the p90 includes first-call warm-up) |
 | Chirp 3 speech recognition (local ledger, n = 20) | p50 6.6 s, p90 9.7 s per utterance |
@@ -241,7 +242,7 @@ npm run dev
 ```
 
 ```bash
-npm test          # 21 tests
+npm test          # 23 tests
 npm run typecheck
 ```
 

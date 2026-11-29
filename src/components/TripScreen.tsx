@@ -19,7 +19,7 @@ import { Approve } from "./Pay";
 import { RealMap, type MapLeg, type MapPin } from "./RealMap";
 
 type Step = "where" | "options" | "detail" | "compare" | "pay" | "approve" | "live" | "settle" | "ticket" | "guide" | "scheduled";
-export interface TripAskIn { from?: GeoPoint | null; to?: GeoPoint | null; mode?: string; when?: string; pax?: number; pref?: string; book?: boolean; text?: string }
+export interface TripAskIn { from?: GeoPoint | null; to?: GeoPoint | null; mode?: string; when?: string; pax?: number; pref?: string; book?: boolean; isReturn?: boolean; text?: string }
 export interface TripTicket { id: string; at: number; from: GeoPoint; to: GeoPoint; option: TOption; paid: number; app: UpiApp; qr: string }
 
 const ART: Record<TMode, Art> = { walk: "walk", auto: "auto", cab: "cab", bike: "bike", metro: "metro", suburban: "train" };
@@ -34,6 +34,7 @@ export function TripScreen(p: {
   const [to, setTo] = useState<GeoPoint | null>(p.ask?.to ?? null);
   const [when, setWhen] = useState<string | undefined>(p.ask?.when);
   const [pax, setPax] = useState(p.ask?.pax ?? 1);
+  const [ret, setRet] = useState(Boolean(p.ask?.isReturn));
   const [plan, setPlan] = useState<TripPlan | null>(null);
   const [sel, setSel] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -59,21 +60,27 @@ export function TripScreen(p: {
   const opt = plan?.options[sel];
 
   // ---------- plan ----------
-  const runPlan = async (a = from, b = to, w = when, n = pax) => {
+  const runPlan = async (a = from, b = to, w = when, n = pax, r = ret) => {
     if (!b) return;
     setBusy(true); setErr(""); setPlan(null); setStep("options");
     try {
-      const pl = await geo.plan(a, b, n, w);
+      const pl = await geo.plan(a, b, n, w, r);
       setPlan(pl);
       const prefIdx = p.ask?.pref === "cheapest" ? pl.options.findIndex((o) => o.tags.includes("cheapest")) : p.ask?.pref === "fastest" ? pl.options.findIndex((o) => o.tags.includes("fastest")) : p.ask?.mode && p.ask.mode !== "any" ? pl.options.findIndex((o) => o.kind === (p.ask!.mode === "metro" ? "transit" : p.ask!.mode)) : 0;
       setSel(Math.max(0, prefIdx));
       recents.add(b);
       const best = pl.options[Math.max(0, prefIdx)];
       const others = pl.options.filter((o) => o !== best).slice(0, 2).map((o) => `${o.title} ₹${o.fare}, ${o.min} min`).join("; ");
+      // read back people, return and any metro discount before anything is booked
+      const who = n > 1 ? (L === "en" ? ` for ${n} people` : ` ${n} logon ke liye`) : "";
+      const back = r ? (L === "en" ? ", return included" : ", aana-jaana dono") : "";
+      const d = pl.options.find((o) => o.discount);
+      const dEn = d?.discount ? ` ${d.title} gets ${d.discount.pct}% ${d.discount.label} discount on the metro, saving ₹${d.discount.saved}.` : "";
+      const dHi = d?.discount ? ` ${d.title} mein metro par ${d.discount.pct}% ${d.discount.label === "group" ? "group" : "return"} chhoot, ₹${d.discount.saved} bache.` : "";
       setCaption(say(
-        `${b.name} tak ${pl.options.length} tarike mile. Sabse achha: ${best.title}, ₹${best.fare}, ${best.min} minute, ${hhmm(best.arriveAt)} tak pahunch jaayenge. Aur: ${others}. Book karun?`,
-        `${pl.options.length} ways to ${b.name}. Best: ${best.title}, ₹${best.fare}, ${best.min} minutes, arriving ${hhmm(best.arriveAt)}. Also: ${others}. Shall I book it?`,
-        `${b.name} तक ${pl.options.length} तरीके मिले। सबसे अच्छा: ${best.title}, ${best.fare} रुपये, ${best.min} मिनट, ${hhmm(best.arriveAt)} तक पहुँच जाएँगे। बुक करूँ?`,
+        `${b.name} tak${who}${back} ${pl.options.length} tarike mile. Sabse achha: ${best.title}, ₹${best.fare}, ${best.min} minute, ${hhmm(best.arriveAt)} tak pahunch jaayenge.${dHi} Aur: ${others}. Book karun?`,
+        `${pl.options.length} ways to ${b.name}${who}${back}. Best: ${best.title}, ₹${best.fare}, ${best.min} minutes, arriving ${hhmm(best.arriveAt)}.${dEn} Also: ${others}. Shall I book it?`,
+        `${b.name} तक${n > 1 ? ` ${n} लोगों के लिए` : ""}${r ? ", आना-जाना दोनों" : ""} ${pl.options.length} तरीके मिले। सबसे अच्छा: ${best.title}, ${best.fare} रुपये, ${best.min} मिनट।${d?.discount ? ` मेट्रो पर ${d.discount.pct}% छूट, ${d.discount.saved} रुपये बचे।` : ""} बुक करूँ?`,
       ));
     } catch {
       setErr("Couldn't reach the route service. Check the connection and try again.");
@@ -273,7 +280,7 @@ export function TripScreen(p: {
 
       <div className={`trip-sheet ${sheetTall ? "tall" : ""}`}>
         <div className="grabber" />
-        {caption && step !== "where" && <p className="trip-caption"><OrbGlyph size={18} live /> {caption}</p>}
+        {caption && step !== "where" && <p className="trip-caption"><OrbGlyph size={18} live /> <span className="grow">{caption}</span><button className="replay-btn" onClick={() => speak(caption, TT_LANG(L), p.rate)} aria-label="Say it again"><Icon name="volume" size={16} /></button></p>}
 
         {step === "where" && (
           <div className="stagger">
@@ -292,6 +299,7 @@ export function TripScreen(p: {
             <div className="when-row">
               <button className={`pill sm ${!when ? "on" : ""}`} onClick={() => setWhen(undefined)}><Icon name="clock" size={13} /> Leave now</button>
               <button className={`pill sm ${when ? "on" : ""}`} onClick={() => setPicker(true)}><Icon name="clock" size={13} /> {when ? whenLabel(when) : "Schedule"}</button>
+              <button className={`pill sm ${ret ? "on" : ""}`} onClick={() => setRet(!ret)} aria-pressed={ret}><Icon name="refresh" size={13} /> Return too</button>
               <span className="pax"><button onClick={() => setPax(Math.max(1, pax - 1))} aria-label="Fewer people">−</button><Icon name="users" size={14} />{pax}<button onClick={() => setPax(Math.min(6, pax + 1))} aria-label="More people">+</button></span>
             </div>
             {(results.length ? results : suggestions(p.here, p.cityId)).map((r, i) => (
@@ -330,6 +338,7 @@ export function TripScreen(p: {
                     {o.tags.includes("cheapest") && <span className="tag good">Cheapest</span>}
                     {o.tags.includes("fastest") && <span className="tag">Fastest</span>}
                     {o.tags.includes("least_walk") && <span className="tag">Least walking</span>}
+                    {o.discount && <span className="tag good">{o.discount.pct}% {o.discount.label} discount · saved ₹{o.discount.saved}</span>}
                     {o.fareNow > 0 && o.fareLater > 0 && <span className="tag">₹{o.fareNow} now · ₹{o.fareLater} on the way</span>}
                   </div>
                 </button>

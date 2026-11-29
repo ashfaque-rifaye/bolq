@@ -4,7 +4,7 @@
 // with walk or auto to the first station and from the last one, interchanges included.
 
 import transit from "../shared/transit-india.json";
-import { autoFare, bikeFare, cabFare, metroFare, suburbanFare, type GeoPoint, type TLeg, type TOption, type TripPlan } from "../shared/trip";
+import { autoFare, bikeFare, cabFare, metroDiscount, metroFare, suburbanFare, type GeoPoint, type TLeg, type TOption, type TripPlan } from "../shared/trip";
 import { haversine, roadRoute } from "./geo";
 
 interface Station { name: string; lat: number; lon: number }
@@ -74,8 +74,10 @@ function access(city: string, a: { lat: number; lon: number }, b: { lat: number;
 interface Found { total: number; startAccess: Access; endAccess: Access; chain: number[] }
 
 function search(city: string, from: GeoPoint, to: GeoPoint, walkUpTo: number, fareWeight: number): Found | null {
-  const starts = near(from.lat, from.lon, 4).slice(0, 60);
-  const ends = new Set(near(to.lat, to.lon, 4));
+  // stations within 4 km, or within 8 km (an auto ride) where the network is sparse, e.g. Indore
+  const ring = (p: GeoPoint) => { const a = near(p.lat, p.lon, 4); return a.length ? a : near(p.lat, p.lon, 8); };
+  const starts = ring(from).slice(0, 60);
+  const ends = new Set(ring(to));
   if (!starts.length || !ends.size) return null;
   const dist = new Map<number, number>();
   const prev = new Map<number, number>();
@@ -126,7 +128,7 @@ function search(city: string, from: GeoPoint, to: GeoPoint, walkUpTo: number, fa
 
 const st = (i: number): GeoPoint => { const p = plats[i]; const s = LINES[p.li].stations[p.si]; return { name: s.name, lat: s.lat, lon: s.lon }; };
 
-async function transitLegs(city: string, from: GeoPoint, to: GeoPoint, f: Found, pax: number): Promise<TLeg[]> {
+async function transitLegs(city: string, from: GeoPoint, to: GeoPoint, f: Found, pax: number, trips = 1): Promise<TLeg[]> {
   const legs: TLeg[] = [];
   const first = st(f.chain[0]);
   const last = st(f.chain[f.chain.length - 1]);
@@ -166,8 +168,8 @@ async function transitLegs(city: string, from: GeoPoint, to: GeoPoint, f: Found,
   // fares: one metro journey per network (interchanges inside the paid area), per person
   const metroKm = legs.filter((l) => l.mode === "metro").reduce((a, l) => a + l.km, 0);
   const firstMetro = legs.find((l) => l.mode === "metro");
-  if (firstMetro) firstMetro.fare = metroFare(city, metroKm) * pax;
-  for (const l of legs) if (l.mode === "suburban") l.fare = suburbanFare(l.km) * pax;
+  if (firstMetro) firstMetro.fare = metroFare(city, metroKm) * pax * trips;
+  for (const l of legs) if (l.mode === "suburban") l.fare = suburbanFare(l.km) * pax * trips;
   return legs.filter((l) => !(l.mode === "walk" && l.km < 0.06));
 }
 
@@ -180,16 +182,18 @@ function option(id: string, kind: TOption["kind"], title: string, legs: TLeg[], 
   return { id, kind, title, legs, min, fare: fareNow + fareLater, fareNow, fareLater, walkMin: legs.filter((l) => l.mode === "walk").reduce((a, l) => a + l.min, 0), departAt: now.toISOString(), arriveAt: new Date(t).toISOString(), tags: [], why };
 }
 
-export async function planTrip(from: GeoPoint, to: GeoPoint, pax = 1, when?: string): Promise<TripPlan> {
+export async function planTrip(from: GeoPoint, to: GeoPoint, pax = 1, when?: string, isReturn = false): Promise<TripPlan> {
+  const trips = isReturn ? 2 : 1;
   const now = when ? new Date(when) : new Date();
   const city = cityOf(from.lat, from.lon) !== "India" ? cityOf(from.lat, from.lon) : cityOf(to.lat, to.lon);
   const road = await roadRoute(from, to, "driving");
   const opts: TOption[] = [];
   const direct = (mode: "auto" | "cab" | "bike", fare: number, wait: number): TLeg => ({ mode, from, to, km: road.km, min: Math.round(road.min * (mode === "bike" ? 0.85 : 1)), fare, payNow: false, path: road.coords, waitMin: wait });
   const vehicles = (cap: number) => Math.max(1, Math.ceil(pax / cap));
-  opts.push(option("auto", "auto", "Auto", [direct("auto", autoFare(city, road.km) * vehicles(3), 4)], now, "Door to door, no changes"));
-  opts.push(option("cab", "cab", "Cab", [direct("cab", cabFare(road.km, road.min) * vehicles(4), 5)], now, "AC, door to door"));
-  if (pax === 1 && road.km <= 30) opts.push(option("bike", "bike", "Bike taxi", [direct("bike", bikeFare(road.km), 3)], now, "Quickest through traffic"));
+  const both = isReturn ? " · both ways" : "";
+  opts.push(option("auto", "auto", "Auto", [direct("auto", autoFare(city, road.km) * vehicles(3) * trips, 4)], now, "Door to door, no changes" + both));
+  opts.push(option("cab", "cab", "Cab", [direct("cab", cabFare(road.km, road.min) * vehicles(4) * trips, 5)], now, "AC, door to door" + both));
+  if (pax === 1 && road.km <= 30) opts.push(option("bike", "bike", "Bike taxi", [direct("bike", bikeFare(road.km) * trips, 3)], now, "Quickest through traffic" + both));
   if (road.km <= 2.5) {
     const w = await roadRoute(from, to, "foot");
     opts.push(option("walk", "walk", "Walk", [{ mode: "walk", from, to, km: w.km, min: Math.round(w.min), fare: 0, payNow: false, path: w.coords }], now, "Free"));
@@ -203,17 +207,25 @@ export async function planTrip(from: GeoPoint, to: GeoPoint, pax = 1, when?: str
       const key = f.chain.join(",") + f.startAccess.mode + f.endAccess.mode;
       if (seen.has(key)) continue;
       seen.add(key);
-      const legs = await transitLegs(city, from, to, f, pax);
+      const legs = await transitLegs(city, from, to, f, pax, trips);
+      // the larger metro discount (group or return), never both
+      const disc = metroDiscount(city, pax, isReturn);
+      let saved = 0;
+      if (disc) for (const l of legs) if (l.mode === "metro" && l.fare) { const cut = Math.round(l.fare * disc.pct / 100); l.fare -= cut; saved += cut; }
+      // autos on the way are paid each way too
+      if (trips > 1) for (const l of legs) if (l.mode === "auto") l.fare *= trips;
       const rides = legs.filter((l) => l.mode === "metro" || l.mode === "suburban");
       if (!rides.length) continue;
       const sig = rides.map((l) => l.line?.name).join(">");
       if (seen.has(sig)) continue;
       seen.add(sig);
       const title = [...new Set(rides.map((l) => (l.mode === "metro" ? "Metro" : "Local train")))].join(" + ") + (legs.some((l) => l.mode === "auto") ? " + auto" : "");
-      const o = option(`transit-${label}`, "transit", title, legs, now, rides.map((l) => l.line?.name).join(" → "));
+      const o = option(`transit-${label}`, "transit", title, legs, now, rides.map((l) => l.line?.name).join(" → ") + both);
+      if (disc && saved) o.discount = { ...disc, saved };
       // skip transit that is both slower and pricier than a plain auto
       const auto = opts.find((x) => x.id === "auto")!;
-      if (o.min > auto.min * 2.2 && o.fare >= auto.fare) continue;
+      // (a metro option with a discount, or within 15% of the auto fare, is still worth showing)
+      if (!o.discount && o.min > auto.min * 2.2 && o.fare > auto.fare * 1.15) continue;
       if (o.min > Math.max(auto.min * 2.5, auto.min + 90)) continue;
       opts.push(o);
     }
@@ -225,7 +237,7 @@ export async function planTrip(from: GeoPoint, to: GeoPoint, pax = 1, when?: str
   if (opts.length > 2) by((o) => o.walkMin + (o.kind === "walk" ? 999 : 0)).tags.push("least_walk");
   by((o) => o.min + o.fare * 0.09 + o.walkMin * 0.4).tags.push("best");
   opts.sort((a, b) => Number(b.tags.includes("best")) - Number(a.tags.includes("best")) || a.min + a.fare * 0.09 - (b.min + b.fare * 0.09));
-  return { id: `trip-${Date.now().toString(36)}`, from, to, city, pax, when, options: opts, source: LINES.length ? "OpenStreetMap transit + OSRM roads" : "OSRM roads" };
+  return { id: `trip-${Date.now().toString(36)}`, from, to, city, pax, when, isReturn, options: opts, source: LINES.length ? "OpenStreetMap transit + OSRM roads" : "OSRM roads" };
 }
 
 export const transitStats = () => {

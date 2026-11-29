@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { extractTrip } from "../shared/extract";
-import { appQuotes, autoFare, metroFare } from "../shared/trip";
+import { appQuotes, autoFare, metroDiscount, metroFare } from "../shared/trip";
 
 const NOW = new Date("2026-11-28T10:00:00+05:30");
 
@@ -43,4 +43,20 @@ test("ride-app quotes cover all four apps and are deterministic", () => {
   const b = appQuotes("Bengaluru", 12, 40, "seed", ["auto"], NOW);
   assert.deepEqual(a, b);
   assert.deepEqual([...new Set(a.map((q) => q.app))].sort(), ["nammayatri", "ola", "rapido", "uber"]);
+});
+
+test("Round 1 sentence: three people, return, cheapest, clean places (no key needed)", () => {
+  const a = extractTrip("Rajwada se Super Corridor jaana hai, hum teen log hain, wapas bhi aana hai, sabse sasta batao")!;
+  assert.equal(a.from, "rajwada");
+  assert.equal(a.to, "super corridor");
+  assert.equal(a.pax, 3);
+  assert.equal(a.isReturn, true);
+  assert.equal(a.pref, "cheapest");
+});
+
+test("Indore Metro discounts: the larger of group (35%) and return (30%), never both", () => {
+  assert.deepEqual(metroDiscount("Indore", 3, true), { pct: 35, label: "group" });
+  assert.deepEqual(metroDiscount("Indore", 1, true), { pct: 30, label: "return" });
+  assert.deepEqual(metroDiscount("Indore", 2, false), null);
+  assert.equal(metroDiscount("Delhi", 4, true), null);
 });

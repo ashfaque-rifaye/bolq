@@ -277,7 +277,7 @@ app.get("/api/geo/reverse", async (req, res) => {
 app.post("/api/trip/plan", async (req, res) => {
   const f = req.body?.from as GeoPoint | undefined, t = req.body?.to as GeoPoint | undefined;
   if (!f?.lat || !t?.lat) return res.status(400).json({ error: "from and to with lat/lon required" });
-  try { res.json(await planTrip(f, t, Math.min(6, Math.max(1, Number(req.body?.pax ?? 1))), req.body?.when)); } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+  try { res.json(await planTrip(f, t, Math.min(6, Math.max(1, Number(req.body?.pax ?? 1))), req.body?.when, Boolean(req.body?.isReturn))); } catch (e) { res.status(500).json({ error: (e as Error).message }); }
 });
 
 /** Understand a spoken trip request and find the places on the map. */
@@ -295,14 +295,14 @@ app.post("/api/understand", async (req, res) => {
   const unsure = !ask || !ask.to || (ask.to && !to) || (ask.from && !from) || far(to, ask?.to) || far(from, ask?.from);
   if (unsure && aiAvailable() && !limited(req.ip ?? "x")) {
     try {
-      const a = await smartJson<{ from: string; to: string; mode: string; when_iso: string; pax: number; pref: string }>({
+      const a = await smartJson<{ from: string; to: string; mode: string; when_iso: string; pax: number; pref: string; is_return: boolean }>({
         purpose: "understand",
-        schema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" }, mode: { type: "string", enum: ["auto", "cab", "bike", "metro", "any"] }, when_iso: { type: "string" }, pax: { type: "integer" }, pref: { type: "string", enum: ["cheapest", "fastest", "least_walking", "none"] } }, required: ["from", "to", "mode", "when_iso", "pax", "pref"], additionalProperties: false },
-        system: `You read one spoken travel request from a rider in India (any Indian language or mix). It came through speech recognition, so local place names may be misheard (e.g. "egg more" = Egmore, "perun goody" = Perungudi, "majestic" = Kempegowda bus station). ${area ? `The rider is in or near ${area}; prefer real places there.` : ""} Now is ${new Date().toISOString()} (IST = UTC+5:30). Return the start place and destination as they'd appear on a map in English, adding the city (e.g. "Perungudi, Chennai"). Empty string if not said. mode: the ride type they asked for, or any. when_iso: ISO time if they want it later, else "". pax: travellers (0 if not said). pref: cheapest/fastest/least_walking/none.`,
+        schema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" }, mode: { type: "string", enum: ["auto", "cab", "bike", "metro", "any"] }, when_iso: { type: "string" }, pax: { type: "integer" }, pref: { type: "string", enum: ["cheapest", "fastest", "least_walking", "none"] }, is_return: { type: "boolean" } }, required: ["from", "to", "mode", "when_iso", "pax", "pref", "is_return"], additionalProperties: false },
+        system: `You read one spoken travel request from a rider in India (any Indian language or mix). It came through speech recognition, so local place names may be misheard (e.g. "egg more" = Egmore, "perun goody" = Perungudi, "majestic" = Kempegowda bus station). ${area ? `The rider is in or near ${area}; prefer real places there.` : ""} Now is ${new Date().toISOString()} (IST = UTC+5:30). Return the start place and destination as they'd appear on a map in English, adding the city (e.g. "Perungudi, Chennai"). Empty string if not said. mode: the ride type they asked for, or any. when_iso: ISO time if they want it later, else "". pax: travellers (0 if not said). pref: cheapest/fastest/least_walking/none. is_return: true if they also want to come back ("wapas bhi aana hai").`,
         user: text,
       });
       if (a.to || a.from) {
-        ask = { from: a.from || undefined, to: a.to || undefined, mode: (a.mode as TripAsk["mode"]) || ask?.mode, when: a.when_iso || ask?.when, pax: a.pax || ask?.pax, pref: a.pref !== "none" ? (a.pref as TripAsk["pref"]) : ask?.pref, book: ask?.book, _via: a._via };
+        ask = { from: a.from || undefined, to: a.to || undefined, mode: (a.mode as TripAsk["mode"]) || ask?.mode, when: a.when_iso || ask?.when, pax: a.pax || ask?.pax, pref: a.pref !== "none" ? (a.pref as TripAsk["pref"]) : ask?.pref, book: ask?.book, isReturn: a.is_return || ask?.isReturn, _via: a._via };
         [from, to] = await Promise.all([look(ask.from), look(ask.to)]);
       }
     } catch { /* rules only */ }

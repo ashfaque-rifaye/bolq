@@ -35,8 +35,22 @@ export interface TOption {
   arriveAt: string;
   tags: ("best" | "cheapest" | "fastest" | "least_walk")[];
   why: string;
+  /** metro discount applied, e.g. { pct: 35, label: "group" } */
+  discount?: { pct: number; label: "group" | "return"; saved: number };
 }
-export interface TripPlan { id: string; from: GeoPoint; to: GeoPoint; city: string; pax: number; when?: string; options: TOption[]; source: string }
+export interface TripPlan { id: string; from: GeoPoint; to: GeoPoint; city: string; pax: number; when?: string; isReturn?: boolean; options: TOption[]; source: string }
+
+/** Metro ticket discounts by city: the larger one applies, never both. Indore Metro: 30% off return tickets, 35% off groups of 3 or more. */
+export const METRO_DISCOUNT: Record<string, { ret: number; group: number; groupMin: number }> = {
+  Indore: { ret: 0.3, group: 0.35, groupMin: 3 },
+};
+export function metroDiscount(city: string, pax: number, isReturn: boolean): { pct: number; label: "group" | "return" } | null {
+  const d = METRO_DISCOUNT[city];
+  if (!d) return null;
+  const g = pax >= d.groupMin ? d.group : 0, r = isReturn ? d.ret : 0;
+  if (!g && !r) return null;
+  return g >= r ? { pct: Math.round(g * 100), label: "group" } : { pct: Math.round(r * 100), label: "return" };
+}
 
 // ---------- fares (published city tariffs; approximate where a city has none listed) ----------
 type Slab = [number, number][]; // [upToKm, fare]
