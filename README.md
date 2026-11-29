@@ -131,7 +131,7 @@ What Bolq adds on top of the apps: one sentence instead of five apps, every opti
 
 ## Results
 
-**Real runs** (recorded 2026-11-28 and 2026-11-29; the first three from the demo recordings, the last against the live server):
+**Real runs** (recorded 2026-11-28 and 2026-11-29; the first three from the demo recordings, the last two against the live server):
 
 | Run | Input | What happened |
 |---|---|---|
@@ -139,6 +139,7 @@ What Bolq adds on top of the apps: one sentence instead of five apps, every opti
 | Delhi metro | "Kal subah 8 baje Rajiv Chowk se Delhi airport jaana padega. Metro se kaise jaana hai?" (Hindi) | Metro + auto ₹73, 43 min; ₹43 ticket approved by voice; one QR; 4-step guide to IGI T3 |
 | Landing | Scheduled Uber at IGI T3 | "Rakesh Kumar is arriving · DL 1C AB 4821 · OTP 7305" shown and spoken |
 | Misheard speech (live) | "book a ride from egg more to perun goody" | `gemini-3.1-flash-lite` corrected it to Egmore, Chennai → Perungudi, Chennai |
+| Misheard speech (live, with the Claude key) | "egg more se perun goody jaana hai" | `claude-haiku-5-5` corrected it to Chennai Egmore (railway) → Perungudi; 7 calls cost $0.00071 in total |
 
 Ride bookings, drivers, OTPs and payments in these runs are demo data (see [Notes](#notes)).
 
@@ -147,7 +148,7 @@ Ride bookings, drivers, OTPs and payments in these runs are demo data (see [Note
 | Check | Result |
 |---|---|
 | Test suite (`npm test`) | 23 / 23 pass: Hinglish, Devanagari, Tamil and English trips, misheard landmarks, intents, payment tiers, Chennai multi-leg plan, ride quotes, city tariffs, the Round 1 Indore sentence, Indore Metro discounts |
-| Live latency, bolq.vercel.app (n = 6 each, from a home connection in India) | place search p50 0.53 s / p90 1.15 s · trip plan 0.64 / 1.19 s · understand (rules) 0.55 / 1.22 s · understand (with Gemini) 1.24 / 1.74 s · Chirp voice reply 0.37 / 1.00 s |
+| Live latency, bolq.vercel.app (n = 6 each, from a home connection in India) | place search p50 0.53 s / p90 1.15 s · trip plan 0.64 / 1.19 s · understand (rules) 0.55 / 1.22 s · understand (with Gemini) 1.24 / 1.74 s · understand (with Claude Haiku) 1.72 / 2.29 s · Chirp voice reply 0.37 / 1.00 s |
 | Chirp 3 HD voice (local ledger, n = 96) | p50 973 ms, p90 7,172 ms (the p90 includes first-call warm-up) |
 | Chirp 3 speech recognition (local ledger, n = 20) | p50 6.6 s, p90 9.7 s per utterance |
 | Model spend, all development and recording since 2026-11-28 10:45 UTC | $0.8852 over 168 metered calls (Chirp voice $0.2453 / 96 calls, Chirp speech $0.1642 / 24, image icons $0.4752 / 23, text models under $0.001) |
@@ -203,7 +204,9 @@ There is no labelled accuracy benchmark for speech or understanding yet; the num
 - **Bolq never sees a UPI PIN.** The PIN screen stands in for the UPI app's own PIN screen.
 - **No real money moves** and no real ride is booked in this version (see [Notes](#notes)).
 - **Spending caps on every metered call:** a total cap (`LLM_BUDGET_USD`, default $2) and, with a shared store, a daily cap (`LLM_DAILY_USD`, default $0.50). Public voice endpoints also limit text length (400 characters) and requests per person (80 per 10 minutes); past a limit, the app quietly uses the phone's own voice.
-- **No keys on the public server.** Google access on Vercel is keyless (Workload Identity Federation for a service account limited to Vertex AI and Speech); no Claude or AI Studio key is deployed.
+- **Keys stay on the server.** On Vercel the Claude and AI Studio keys are stored as *sensitive* environment variables: encrypted, readable only by the server function, and not readable back even by the project owner. They never reach the browser (checked: no key strings in the shipped JavaScript). Google Cloud access is keyless (Workload Identity Federation for a service account limited to Vertex AI and Speech). No key is in this repository or its history.
+- **Per-person AI limits:** 40 model calls per person per 10 minutes, input cut to 200–500 characters, and trip understanding asks the model only when the rules can't read a sentence.
+- **Caps per server instance:** without a shared store, each Vercel instance keeps its own total; set a monthly spend limit on the provider side (Anthropic Console, Google Cloud budget) as the hard stop.
 - **Fares are estimates** from published city tariffs and app-style pricing, not live quotes from the apps.
 
 ## AI, cost and monitoring
