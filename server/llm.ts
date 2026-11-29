@@ -145,7 +145,7 @@ export async function claudeJson<T>(opts: { purpose: string; system: string; use
   if (!CLAUDE_ALLOWED.has(model)) throw new Error(`Model ${model} is not allowed (Haiku or Sonnet only)`);
   if (!process.env.ANTHROPIC_API_KEY || anthropicBadKey) throw new Error("Anthropic key not set or rejected");
   if (await overBudget()) throw new Error("AI budget reached");
-  anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
+  anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 10_000 });
   const t0 = Date.now();
   try {
     const r = await anthropic.messages.create({
@@ -258,11 +258,17 @@ export async function geminiJson<T>(opts: { purpose: string; system: string; use
   return JSON.parse(txt) as T;
 }
 
+let claudeDownUntil = 0;
 /** Structured JSON from the cheapest working model: Claude Haiku first, Gemini as backup. */
 export async function smartJson<T>(opts: { purpose: string; system: string; user: string; schema: object }): Promise<T & { _via: string }> {
   const a = available();
-  if (a.anthropic) {
-    try { return { ...(await claudeJson<T>(opts)), _via: MODELS.claudeFast }; } catch (e) { if ((e as Error).message === "AI budget reached") throw e; }
+  // Claude first; if it fails (key revoked, outage, rate limit) Gemini answers, and Claude is skipped for
+  // 3 minutes so riders don't wait on a failing call every time.
+  if (a.anthropic && Date.now() > claudeDownUntil) {
+    try { return { ...(await claudeJson<T>(opts)), _via: MODELS.claudeFast }; } catch (e) {
+      if ((e as Error).message === "AI budget reached") throw e;
+      claudeDownUntil = Date.now() + 3 * 60_000;
+    }
   }
   return { ...(await geminiJson<T>(opts)), _via: MODELS.gemini };
 }

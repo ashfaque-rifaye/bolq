@@ -4,6 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { level } from "./audio";
 import { apiUrl } from "./base";
+import { track } from "./track";
 type AnyRec = any;
 
 export interface Alt { text: string; confidence: number }
@@ -32,9 +33,22 @@ export const recognitionSupported = (): boolean => (engine === "sarvam" ? canRec
 export const ttsSupported = (): boolean => typeof window !== "undefined" && "speechSynthesis" in window;
 
 export const SILENCE_MS = 8000;
+const ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
+/** Recognisers sometimes repeat words ("Ashfaq Ashfaq", "haan dhoondo haan dhoondo"). Keep one copy. */
+export function dedupe(text: string): string {
+  let w = text.trim().split(/\s+/).filter(Boolean);
+  const k = (a: string[]) => a.join(" ").toLowerCase().replace(/[.,!?।]/g, "");
+  for (let n = Math.floor(w.length / 2); n >= 1; n--) {
+    for (let i = 0; i + 2 * n <= w.length; i++) {
+      if (k(w.slice(i, i + n)) && k(w.slice(i, i + n)) === k(w.slice(i + n, i + 2 * n))) { w = [...w.slice(0, i + n), ...w.slice(i + 2 * n)]; i--; }
+    }
+  }
+  return w.join(" ");
+}
 
 /** Sarvam path: record with MediaRecorder, stop on end of speech, transcribe on the server. */
-function listenSarvam(h: ListenHandlers): () => void {
+function listenSarvam(h: ListenHandlers, hint = ""): () => void {
   let stopped = false;
   let rec: MediaRecorder | null = null;
   let stream: MediaStream | null = null;
@@ -64,11 +78,12 @@ function listenSarvam(h: ListenHandlers): () => void {
       const blob = new Blob(chunks, { type: rec?.mimeType || "audio/webm" });
       h.onInterim?.("…");
       try {
-        const res = await fetch(apiUrl("/api/stt"), { method: "POST", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+        const res = await fetch(apiUrl("/api/stt"), { method: "POST", headers: { "Content-Type": blob.type || "audio/webm", ...(hint ? { "X-Bolq-Hint": hint.replace(/[^ -~]/g, "") } : {}) }, body: blob });
         if (res.status === 429) { engine = "browser"; throw new Error("429"); } // server voice limit: use the browser's speech from now on
         if (!res.ok) throw new Error(String(res.status));
         const j = (await res.json()) as { transcript: string };
-        if (j.transcript?.trim()) h.onFinal([{ text: j.transcript.trim(), confidence: 0.9 }]);
+        const text = dedupe(j.transcript ?? "");
+        if (text) { track("voice_turn", (j as { via?: string }).via ?? "server"); h.onFinal([{ text, confidence: 0.9 }]); }
         else h.onError("no-speech");
       } catch {
         h.onError("network");
@@ -84,18 +99,22 @@ function listenSarvam(h: ListenHandlers): () => void {
     const buf = new Uint8Array(an.fftSize);
     const t0 = performance.now();
     let heard = false, lastLoud = t0, loudSince = 0;
+    // Phone mics differ a lot: learn the room's noise for the first 300 ms, then treat clearly louder sound as speech.
+    let floor = 0.01, floorN = 0;
     const tick = (now: number) => {
       an.getByteTimeDomainData(buf);
       let sum = 0;
       for (const v of buf) sum += ((v - 128) / 128) ** 2;
       const rms = Math.sqrt(sum / buf.length);
       level.current = level.current * 0.6 + Math.min(1, rms * 5) * 0.4;
-      if (rms > 0.035) {
+      if (now - t0 < 300) { floor = (floor * floorN + rms) / ++floorN; raf = requestAnimationFrame(tick); return; }
+      if (!heard && rms < floor * 1.5) floor = floor * 0.95 + rms * 0.05;
+      if (rms > Math.min(0.05, Math.max(0.012, floor * 2.6))) {
         if (!loudSince) loudSince = now;
         if (!heard && now - loudSince > 140) { heard = true; h.onSpeechStart?.(); }
         lastLoud = now;
       } else loudSince = 0;
-      const endOfSpeech = heard && now - lastLoud > 1100;
+      const endOfSpeech = heard && now - lastLoud > 1200;
       const silent = !heard && now - t0 > SILENCE_MS;
       const tooLong = now - t0 > 14000;
       if (endOfSpeech || silent || tooLong) { if (rec?.state === "recording") rec.stop(); return; }
@@ -111,8 +130,8 @@ function listenSarvam(h: ListenHandlers): () => void {
 }
 
 /** Start one listening turn. Returns a function that stops it. */
-export function listen(lang: string, h: ListenHandlers): () => void {
-  if (engine === "sarvam" && canRecord()) return listenSarvam(h);
+export function listen(lang: string, h: ListenHandlers, hint = ""): () => void {
+  if (engine === "sarvam" && canRecord()) return listenSarvam(h, hint);
   if (!Ctor) {
     h.onError("unsupported");
     return () => {};
@@ -140,11 +159,11 @@ export function listen(lang: string, h: ListenHandlers): () => void {
       const r = e.results[i];
       if (r.isFinal) {
         const alts: Alt[] = [];
-        for (let j = 0; j < r.length; j++) alts.push({ text: r[j].transcript.trim(), confidence: r[j].confidence ?? 0 });
-        if (!done) { done = true; clearTimeout(silence); h.onFinal(alts); }
-      } else interim += r[0].transcript;
+        for (let j = 0; j < r.length; j++) alts.push({ text: dedupe(r[j].transcript), confidence: r[j].confidence ?? 0 });
+        if (!done) { done = true; clearTimeout(silence); track("voice_turn", "browser"); h.onFinal(alts); }
+      } else interim = ANDROID ? r[0].transcript : interim + r[0].transcript; // Android Chrome repeats earlier words in each result
     }
-    if (interim) h.onInterim?.(interim);
+    if (interim) h.onInterim?.(dedupe(interim));
   };
   rec.onerror = (e: AnyRec) => {
     clearTimeout(silence);
@@ -228,13 +247,21 @@ async function speakSarvam(text: string, lang: string, rate: number, my: number)
 
 /** Speak and resolve when finished (with a safety timeout; some browsers drop `onend`). */
 let speakSeq = 0;
+let talkingSeq = -1;
+/** True while Bolq is saying something (so listening never starts over its own voice). */
+export const isSpeaking = () => talkingSeq === speakSeq;
 export async function speak(text: string, lang: string, rate = 1): Promise<void> {
   // One voice at a time: a new line always cuts the previous one (no two voices talking over each other).
   stopSpeaking();
   const my = ++speakSeq;
-  if ((engine === "sarvam" || cloudTts) && text && (await speakSarvam(text, lang, rate, my))) return;
-  if (my !== speakSeq) return;
-  return speakBrowser(text, lang, rate);
+  talkingSeq = my;
+  try {
+    if ((engine === "sarvam" || cloudTts) && text && (await speakSarvam(text, lang, rate, my))) return;
+    if (my !== speakSeq) return;
+    return await speakBrowser(text, lang, rate);
+  } finally {
+    if (talkingSeq === my) talkingSeq = -1;
+  }
 }
 
 function speakBrowser(text: string, lang: string, rate = 1): Promise<void> {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { extractTrip } from "../shared/extract";
 import { appQuotes, autoFare, metroDiscount, metroFare } from "../shared/trip";
+import { dedupe } from "../server/voice";
 
 const NOW = new Date("2026-11-28T10:00:00+05:30");
 
@@ -59,4 +60,11 @@ test("Indore Metro discounts: the larger of group (35%) and return (30%), never 
   assert.deepEqual(metroDiscount("Indore", 1, true), { pct: 30, label: "return" });
   assert.deepEqual(metroDiscount("Indore", 2, false), null);
   assert.equal(metroDiscount("Delhi", 4, true), null);
+});
+
+test("speech: repeated words from the recogniser are kept once", () => {
+  assert.equal(dedupe("Ashfaq Ashfaq"), "Ashfaq");
+  assert.equal(dedupe("haan dhoondo haan dhoondo"), "haan dhoondo");
+  assert.equal(dedupe("Book a ride from Egmore to Perungudi"), "Book a ride from Egmore to Perungudi");
+  assert.equal(dedupe("Egmore se, Egmore se Perungudi"), "Egmore se, Perungudi");
 });

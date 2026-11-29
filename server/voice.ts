@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { record, vertexToken } from "./llm";
+import { gemini, MODELS, record, vertexToken } from "./llm";
 
 const CHIRP_LANGS = new Set(["bn-IN", "en-IN", "en-US", "gu-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "ta-IN", "te-IN"]);
 const CACHE = path.join(process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/bolq" : path.resolve("data")), "tts-cache");
@@ -26,7 +26,41 @@ export async function chirpStt(audio: Buffer): Promise<{ transcript: string; lan
   record({ provider: "vertex", model: "chirp3-stt", purpose: "stt", ok: res.ok, status: res.status, ms: Date.now() - t0, inTok: res.ok ? secs : 0, outTok: 0, images: 0, error: j.error?.message?.slice(0, 140) });
   if (!res.ok) throw new Error(j.error?.message ?? `STT ${res.status}`);
   const r = j.results ?? [];
-  return { transcript: r.map((x) => x.alternatives?.[0]?.transcript ?? "").join(" ").trim(), language: r[0]?.languageCode ?? null };
+  return { transcript: dedupe(r.map((x) => x.alternatives?.[0]?.transcript ?? "").join(" ")), language: r[0]?.languageCode ?? null };
+}
+
+/** Recognisers sometimes return the same words twice ("Ashfaq Ashfaq", "haan dhoondo haan dhoondo"). Keep one copy. */
+export function dedupe(text: string): string {
+  let w = text.trim().split(/\s+/).filter(Boolean);
+  for (let n = Math.floor(w.length / 2); n >= 1; n--) {
+    for (let i = 0; i + 2 * n <= w.length; i++) {
+      const a = w.slice(i, i + n).join(" ").toLowerCase().replace(/[.,!?।]/g, "");
+      const b = w.slice(i + n, i + 2 * n).join(" ").toLowerCase().replace(/[.,!?।]/g, "");
+      if (a && a === b) { w = [...w.slice(0, i + n), ...w.slice(i + 2 * n)]; i--; }
+    }
+  }
+  return w.join(" ");
+}
+
+/**
+ * Gemini as the ear: fast (about a second), reads code-mixed Indian speech well, and takes a hint about
+ * what the rider is answering ("their name", "yes or no", "a place in Chennai"), which fixes most mishearings.
+ */
+export async function geminiStt(audio: Buffer, mime: string, hint = ""): Promise<{ transcript: string; language: string | null }> {
+  const type = /wav/.test(mime) ? "audio/wav" : /ogg/.test(mime) ? "audio/ogg" : /mp4|aac|m4a/.test(mime) ? "audio/aac" : /mpeg|mp3/.test(mime) ? "audio/mp3" : "audio/webm";
+  const r = await gemini(MODELS.gemini, {
+    systemInstruction: { parts: [{ text:
+      "You are the speech-to-text engine of Bolq (say it \"bolk\"), an Indian voice travel app. Write down exactly what the speaker says: no translation, no answer, no added words. " +
+      "English stays English. Hindi or Hinglish: write it in Latin letters the way people type on WhatsApp (\"haan, dhoondo\", \"mera naam Ashfaque hai\", \"kal subah 8 baje\"). " +
+      "Other Indian languages: their own script. Write place names and app names the way they appear on a map or in the Play Store (Egmore, Perungudi, Rapido, PhonePe). " +
+      "If nobody speaks, return an empty transcript. language: BCP-47 code of the main language (en-IN, hi-IN, ta-IN, ...)." +
+      (hint ? ` Context: the rider is answering ${hint}.` : "") }] },
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: type, data: audio.toString("base64") } }] }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: { type: "object", properties: { transcript: { type: "string" }, language: { type: "string" } }, required: ["transcript", "language"] }, maxOutputTokens: 200, temperature: 0 },
+  }, "stt");
+  const txt = r.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "{}";
+  const j = JSON.parse(txt) as { transcript?: string; language?: string };
+  return { transcript: dedupe(j.transcript ?? ""), language: j.language || null };
 }
 /** Chirp 3 HD speech (MP3). Identical lines are cached on disk, so repeated prompts cost nothing. */
 export async function chirpTts(text: string, lang: string, rate = 1, voiceName?: string): Promise<Buffer> {
