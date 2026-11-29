@@ -42,7 +42,11 @@ Bolq puts all of that behind one conversation. You say "Kal subah 8 baje Rajiv C
 
 <img src="docs/img/setup.jpg" width="820" alt="Setup preview: what Bolq will ask, with the voice bar at the bottom" />
 
-Bolq first shows what it will ask, then talks you through it: your name, location, which ride and UPI apps are on the phone, how you pay in each, and a weekly voice-pay limit. Every step can be answered by voice, by tapping, or by typing. Answers the rules don't catch ("haan bhai sab jod do") go to a model ([`/api/onboard`](server/index.ts)).
+Bolq first shows what it will ask, then talks you through it: your name, location, which ride and UPI apps are on the phone, how you pay in each, and a weekly voice-pay limit. Setup speaks English by default; say "Hindi" or tap हिंदी on the first screen to switch. After setup Bolq answers in whatever language you speak. Every step can be answered by voice, by tapping, or by typing; if Bolq hears nothing it listens again. Answers the rules don't catch ("haan bhai sab jod do") go to a model ([`/api/onboard`](server/index.ts)).
+
+Location uses the best GPS fix within a few seconds and names your street and area ("Shastri Nagar 1st Avenue, Velachery"), never a nearby shop or clinic, and keeps your exact point as the trip start ([`server/geo.ts`](server/geo.ts)).
+
+**Checked end to end** (2026-11-29): a test microphone played recorded answers into the app in headless Chrome, and the whole setup ran by voice alone, from "Yes, let's start" to the UPI PIN screen. Each answer was heard exactly: "mera naam Ashfaque hai", "haan, dhoondo", "sab jod do", "PhonePe se karna".
 
 <img src="docs/img/scan.jpg" width="820" alt="Apps found on the phone orbiting the Bolq orb" />
 
@@ -69,7 +73,17 @@ Places come from OpenStreetMap (Photon), biased to your city. Roads come from OS
 
 <img src="docs/img/booked.jpg" width="820" alt="Booked: driver, vehicle, plate and OTP" />
 
-One helper per app (Uber, Ola, Rapido, Namma Yatri) quotes in parallel; Bolq ranks them and explains the pick (how each app is reached: [How Bolq connects to your apps](#how-bolq-connects-to-your-apps)). After booking it says the driver, vehicle, plate and OTP, shows the driver approaching, and answers "driver kahan hai?" and "OTP kya hai?". Every ride is kept in **Your rides** with app, driver, plate, OTP and time ([`src/lib/bookings.ts`](src/lib/bookings.ts)).
+One helper per app (Uber, Ola, Rapido, Namma Yatri) quotes in parallel; Bolq ranks them and explains the pick (how each app is reached: [How Bolq connects to your apps](#how-bolq-connects-to-your-apps)). After booking it says the driver, vehicle, plate and OTP, and then rides along with you:
+
+| When | Bolq says (real run, Egmore → Perungudi) |
+|---|---|
+| Driver on the way | "Harish is 4 minutes away, coming along Egmore High Road." |
+| Driver arrives | "Harish Kumar is here. Toyota Etios, number TN 09 CS 8897. Your OTP is 8 1 7 6." |
+| Boarding | "Before you get in, check the plate says TN 09 CS 8897, then tell Harish the OTP 8 1 7 6. I'll guide you all the way." |
+| On the trip | "We're on TTK Road. 23 minutes to Perungudi." · "We're on Madhya Kailash flyover. 12 minutes to Perungudi." |
+| Near the drop | "Perungudi is coming up. Keep your things ready." |
+
+The map follows the vehicle with an ETA tag, the driver's way to you is drawn as a dashed line, and every spoken update stays on a timeline under the driver card. Street names come from reverse geocoding the vehicle's point on the real route; the driver and the movement are demo data. It also answers "where's my driver?" and "OTP?" at any time. Every ride is kept in **Your rides** with app, driver, plate, OTP and time ([`src/lib/bookings.ts`](src/lib/bookings.ts)).
 
 ### 5. Scheduled rides that are ready when you land
 
@@ -147,8 +161,9 @@ Ride bookings, drivers, OTPs and payments in these runs are demo data (see [Note
 
 | Check | Result |
 |---|---|
-| Test suite (`npm test`) | 23 / 23 pass: Hinglish, Devanagari, Tamil and English trips, misheard landmarks, intents, payment tiers, Chennai multi-leg plan, ride quotes, city tariffs, the Round 1 Indore sentence, Indore Metro discounts |
+| Test suite (`npm test`) | 24 / 24 pass: repeated words from speech recognition, Hinglish, Devanagari, Tamil and English trips, misheard landmarks, intents, payment tiers, Chennai multi-leg plan, ride quotes, city tariffs, the Round 1 Indore sentence, Indore Metro discounts |
 | Live latency, bolq.vercel.app (n = 6 each, from a home connection in India) | place search p50 0.53 s / p90 1.15 s · trip plan 0.64 / 1.19 s · understand (rules) 0.55 / 1.22 s · understand (with Gemini) 1.24 / 1.74 s · understand (with Claude Haiku) 1.72 / 2.29 s · Chirp voice reply 0.37 / 1.00 s |
+| Speech recognition, Gemini vs Chirp 3 ([`scripts/stt-check.ts`](scripts/stt-check.ts), 14 clips: 7 real rider recordings + 7 setup answers) | Gemini p50 1.36 s / p90 2.46 s · Chirp 3 p50 2.08 s / p90 3.20 s. Both got every clip right except two shared misses ("Hey Bolq" heard as "Hey Bok" / "Hey Miko"; "after the ride" as "after the right"). Gemini wrote Hinglish in Latin letters as the rules expect ("haan ji pay karo"); Chirp wrote it in Devanagari ("हां जी, पे करो") |
 | Chirp 3 HD voice (local ledger, n = 96) | p50 973 ms, p90 7,172 ms (the p90 includes first-call warm-up) |
 | Chirp 3 speech recognition (local ledger, n = 20) | p50 6.6 s, p90 9.7 s per utterance |
 | Model spend, all development and recording since 2026-11-28 10:45 UTC | $0.8852 over 168 metered calls (Chirp voice $0.2453 / 96 calls, Chirp speech $0.1642 / 24, image icons $0.4752 / 23, text models under $0.001) |
@@ -178,7 +193,7 @@ There is no labelled accuracy benchmark for speech or understanding yet; the num
                reply spoken (/api/tts, Chirp 3 HD) · bookings + history saved on the phone
 ```
 
-1. **Input.** The orb listens. With a Google Cloud project, audio goes to Chirp 3 (`hi-IN` + `en-IN`, mixed speech); otherwise the browser's own speech recognition is used.
+1. **Input.** The orb listens; the phone records until you stop talking (silence detection that adapts to the room). The audio goes to Gemini 3.1 Flash-Lite with a hint of what you're answering ("their name", "yes or no", "which UPI app"), then Chirp 3 if Gemini fails, then Sarvam, then the browser's own recognition. Voice stays on until you switch it off: the switch at the top of every screen shows when Bolq is listening.
 2. **Understand.** Fast rules extract from, to, time, mode, group size and preference. Only when they miss, or a place resolves to another state, a model reads the sentence with your city as context (Claude Haiku first, then Gemini 3.1 Flash-Lite on Vertex, then AI Studio).
 3. **Decide.** The planner builds every option from real roads and the transit network, prices each one with city tariffs, and tags best, cheapest, fastest and least walking.
 4. **Act.** The agent compares ride apps, books, assigns a driver and OTP, issues one QR for transit legs, and pays within the voice-pay tier.
@@ -216,9 +231,9 @@ There is no labelled accuracy benchmark for speech or understanding yet; the num
 | Understanding unusual sentences, misheard places | Claude Haiku 5.5 (`claude-haiku-5-5`, $0.10 / $0.50 per M tokens) | Gemini 3.1 Flash-Lite on Vertex ($0.25 / $1.50), then AI Studio, then rules |
 | Setup answers, free questions | Same chain | Rules |
 | Bolq's voice | Chirp 3 HD, voice Aoede ($30 per M characters) | Sarvam bulbul:v3, then the browser's voice |
-| Speech recognition | Chirp 3 (`hi-IN`, `en-IN`) (~$0.016 / min) | Sarvam saaras:v4, then the browser's |
+| Speech recognition | Gemini 3.1 Flash-Lite with a context hint (about $0.0001 per answer) | Chirp 3 (`hi-IN`, `en-IN`, ~$0.016 / min), Sarvam saaras:v4, then the browser's |
 
-Only Haiku or Sonnet can be called on the Claude side. Every call goes through one gateway ([`server/llm.ts`](server/llm.ts)) that records tokens, cost, latency and status to `data/usage.json`, keeps endpoint health, and stops calls at the budget.
+If Claude fails (a revoked key, an outage, a rate limit), Gemini answers instead and Claude is skipped for 3 minutes, so nobody waits on a failing call (checked with a deliberately invalid key: the answer came from Gemini, the next call in 1.0 s). Only Haiku or Sonnet can be called on the Claude side. Every call goes through one gateway ([`server/llm.ts`](server/llm.ts)) that records tokens, cost, latency and status to `data/usage.json`, keeps endpoint health, and stops calls at the budget.
 
 ```bash
 npm run usage                                # spend by model, recent calls, Google endpoint health
@@ -226,6 +241,8 @@ curl http://localhost:8787/api/usage         # same as JSON (dev server)
 ```
 
 In the app: **Settings → AI models & cost**.
+
+**Visits:** [bolq.vercel.app/stats](https://bolq.vercel.app/stats) is a read-only page with visitors, visits per day, where they came from, web vs Android, and how far people got (intro → setup → spoke → planned → booked). Events carry a random id kept on the device, the event name and a short detail; no names, IP addresses, voice or typed places are stored ([`server/analytics.ts`](server/analytics.ts), [`src/lib/track.ts`](src/lib/track.ts)).
 
 ## Run it in 60 seconds
 
@@ -280,8 +297,9 @@ Everything is optional. Copy [`.env.example`](.env.example) to `.env`.
 | `LLM_BUDGET_USD`, `LLM_DAILY_USD` | Spending caps |
 | `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Keyless Google access on Vercel |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`) | Shared spending total across Vercel instances |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Visit analytics in Turso (production only; otherwise a local file) |
 | `TICKET_SECRET` | Secret that signs metro QR tickets |
-| `DATA_DIR` | Where usage, demand and the voice cache are written |
+| `DATA_DIR` | Where usage, demand, visits and the voice cache are written |
 | `VITE_API_BASE` | Android build: which Bolq server the app uses |
 
 ## API
@@ -295,7 +313,7 @@ Everything is optional. Copy [`.env.example`](.env.example) to `.env`.
 | GET | `/api/geo/reverse` | Name of the place at `lat`, `lon` |
 | POST | `/api/trip/plan` | Every way to go between two points, with times and fares |
 | POST | `/api/tts` | Text → speech (Chirp 3 HD, or Sarvam) |
-| POST | `/api/stt` | Speech → text (Chirp 3, or Sarvam) |
+| POST | `/api/stt` | Speech → text (Gemini, then Chirp 3, then Sarvam); optional `X-Bolq-Hint` header says what the rider is answering |
 | POST | `/api/onboard` | Reads a setup answer (yes/no, name, apps, UPI app) |
 | POST | `/api/ask` | Free travel questions |
 | POST | `/api/parse` | Model reading of a sentence for the built-in city data |
@@ -304,6 +322,8 @@ Everything is optional. Copy [`.env.example`](.env.example) to `.env`.
 | POST | `/api/rides/book` | Records a ride booking (demo) |
 | POST · GET | `/api/demand` | Anonymous trip demand log and city summary |
 | GET | `/api/usage` | Model spend, recent calls, endpoint health |
+| POST | `/api/hit` | Anonymous usage event (visit, setup done, trip planned, ride booked…) |
+| GET | `/api/stats` | Visit summary for the read-only page at [`/stats`](https://bolq.vercel.app/stats) |
 
 ## Project layout
 
