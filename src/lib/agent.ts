@@ -2,6 +2,7 @@
 // ride-app comparison (Uber / Ola / Rapido / Namma Yatri agents), payment choice (UPI app,
 // ride-app wallet, or pay the driver's QR after the ride), live ride tracking and journey guidance.
 
+import { track } from "./track";
 import { bookings, spokenOtp } from "./bookings";
 import { APP_NAME, greeting, picks } from "./history";
 import type { GeoPoint } from "../../shared/trip";
@@ -63,6 +64,8 @@ export interface AgentDeps {
   aiEnabled: boolean;
   /** While the trip screen is open it handles what the rider says first. */
   tripVoice?: (text: string) => boolean;
+  /** a trip screen is open (it handles its own prompts; stay quiet on silence) */
+  tripOpen?: () => boolean;
   /** Understand a trip anywhere in India and open it on the real map. */
   /** true: trip opened; string: "did you mean …" (the match looks wrong); false: not a place request */
   geoTrip?: (text: string) => Promise<boolean | string>;
@@ -99,7 +102,7 @@ export function useAgent(deps: AgentDeps) {
   const awaiting = useRef<"from" | "to" | null>(null);
   const fails = useRef(0);
   const silences = useRef(0);
-  const lang = useRef<LangCode>(deps.settings.lang === "auto" ? "hinglish" : deps.settings.lang);
+  const lang = useRef<LangCode>(deps.settings.lang === "auto" ? "en" : deps.settings.lang); // English until the rider speaks another language
   const stopListenRef = useRef<() => void>(() => {});
   const speechToken = useRef(0);
   const session = useRef(0);
@@ -156,7 +159,7 @@ export function useAgent(deps: AgentDeps) {
         if (code === "silence") {
           silences.current++;
           const k = stageRef.current.k;
-          if (silences.current === 1 && (k === "ask" || k === "choose")) speakThen(say.silence(lang.current), "listen");
+          if (silences.current === 1 && (k === "ask" || k === "choose") && !d.current.tripOpen?.()) speakThen(say.silence(lang.current), "listen");
           else setBusy("idle");
         } else if (code === "not-allowed" || code === "service-not-allowed") {
           setKeyboard(true); setBusy("idle");
@@ -497,6 +500,7 @@ export function useAgent(deps: AgentDeps) {
     const ride: LiveRide = { id: `R${Date.now().toString(36).toUpperCase()}`, req, quote: q, driver, method: m, phase: "coming", etaLeft: q.eta, tripLeft: q.minutes, progress: 0, paid, startedAt: Date.now() };
     api.bookRide({ appId: q.app, kind: q.kind, price: q.price, cityId: req.cityId, from: req.from, to: req.to }).catch(() => {});
     setStage({ k: "live", ride });
+    track("ride_booked", `${q.app} ${q.kind} (voice)`);
     return speakThen(hail.booked(lang.current, driver, q.eta));
   }
 

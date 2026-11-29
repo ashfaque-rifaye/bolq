@@ -12,6 +12,7 @@ import { geo, recents, scheduled, suggestions, type Here } from "../lib/geo";
 import { bookings, makeDriver, spokenOtp } from "../lib/bookings";
 import { WhenPicker, whenLabel } from "./WhenPicker";
 import { speak } from "../lib/speech";
+import { track } from "../lib/track";
 import { AppTile, Art3D, BackButton, Icon, UpiTile, type Art } from "./Icon";
 import { Burst } from "./LiveRide";
 import { OrbGlyph } from "./OrbGlyph";
@@ -28,6 +29,7 @@ const TT_LANG = (l: string) => (l === "en" ? "en-IN" : l === "ta" ? "ta-IN" : l 
 export function TripScreen(p: {
   here: Here; cityId: string; lang: string; linked: Linked; perApp?: Partial<Record<string, "wallet" | "upi" | "end">>; wallet: Wallet; setWallet: (w: Wallet) => void; rate: number;
   ask: TripAskIn | null; onClose: () => void; onTicket: (t: TripTicket) => void; bindVoice: (fn: ((text: string) => boolean) | null) => void;
+  /** Bolq finished speaking its latest line (voice-on mode listens again) */ onSpoken?: () => void;
 }) {
   const [step, setStep] = useState<Step>(p.ask?.to ? "options" : "where");
   const [from, setFrom] = useState<GeoPoint>(p.ask?.from ?? p.here);
@@ -49,12 +51,20 @@ export function TripScreen(p: {
   const [payKind, setPayKind] = useState<"upi" | "wallet" | "end">(p.linked.defaultPay);
   const [purpose, setPurpose] = useState<"ticket" | "ride" | "driver">("ticket");
   const [ticket, setTicket] = useState<TripTicket | null>(null);
-  const [live, setLive] = useState<{ phase: "coming" | "arrived" | "ontrip" | "done"; t: number; driver: { name: string; vehicle: string; plate: string; otp: string; upi: string; rating: number } } | null>(null);
+  const [live, setLive] = useState<Live | null>(null);
+  const liveRef = useRef<Live | null>(null);
+  const approach = useRef<[number, number][]>([]);
   const [gi, setGi] = useState(0);
   const [picker, setPicker] = useState(false);
   const bookingId = useRef<string>("");
   const L = p.lang;
-  const say = (hing: string, en: string, hi?: string) => { const show = L === "en" ? en : hing; speak(L === "en" ? en : hi ?? hing, TT_LANG(L), p.rate); return show; };
+  const lineNo = useRef(0);
+  const say = (hing: string, en: string, hi?: string) => {
+    const show = L === "en" ? en : hing;
+    const my = ++lineNo.current;
+    speak(L === "en" ? en : hi ?? hing, TT_LANG(L), p.rate).then(() => { if (my === lineNo.current) p.onSpoken?.(); });
+    return show;
+  };
   const [caption, setCaption] = useState("");
 
   const opt = plan?.options[sel];
@@ -66,6 +76,7 @@ export function TripScreen(p: {
     try {
       const pl = await geo.plan(a, b, n, w, r);
       setPlan(pl);
+      track("trip_planned", pl.city);
       const prefIdx = p.ask?.pref === "cheapest" ? pl.options.findIndex((o) => o.tags.includes("cheapest")) : p.ask?.pref === "fastest" ? pl.options.findIndex((o) => o.tags.includes("fastest")) : p.ask?.mode && p.ask.mode !== "any" ? pl.options.findIndex((o) => o.kind === (p.ask!.mode === "metro" ? "transit" : p.ask!.mode)) : 0;
       setSel(Math.max(0, prefIdx));
       recents.add(b);
@@ -155,38 +166,101 @@ export function TripScreen(p: {
     const qr = await QRCode.toDataURL(payload, { margin: 1, width: 720, color: { dark: "#0b0b0f", light: "#ffffff" } });
     const t: TripTicket = { id, at: Date.now(), from, to: to!, option: opt!, paid: amount, app: payApp, qr };
     setTicket(t); p.onTicket(t); setStep("ticket");
+    track("ticket_paid", opt!.legs.find((l) => l.line)?.line?.network);
     setCaption(say(`Ticket ready. ₹${amount}, ek QR sab ${opt!.legs.filter((l) => l.payNow).length > 1 ? "trains" : "gates"} ke liye.`, `Your ticket is ready: ₹${amount}, one QR for every gate.`));
   };
   const startRide = () => {
     const kind = pick!.kind === "auto" ? "auto" : pick!.kind === "bike" ? "bike" : "cab";
     const d = makeDriver(kind, p.cityId);
     const n = d.name;
-    setLive({ phase: "coming", t: 0, driver: { ...d, upi: `${n.split(" ")[0].toLowerCase()}.${pick!.app}@upi` } });
+    approach.current = approachPath(from, kind);
+    const first: Live = { phase: "coming", t: 0, told: [], updates: [], driver: { ...d, upi: `${n.split(" ")[0].toLowerCase()}.${pick!.app}@upi` } };
+    liveRef.current = first;
+    setLive(first);
     const id = `B${Date.now().toString(36)}`;
     bookingId.current = id;
     bookings.add({ id, app: pick!.app, kind, title: pick!.label, from, to: to!, pickupAt: new Date(Date.now() + pick!.eta * 60_000).toISOString(), bookedAt: new Date().toISOString(), fare: pick!.price, status: "booked", driver: d, told: ["booked"] });
     setStep("live");
-    setCaption(say(`Book ho gaya! ${n}, ${d.vehicle}, ${d.plate}. ${pick!.eta} minute mein. OTP ${spokenOtp(d.otp)}.`, `Booked! ${n} in a ${d.vehicle}, ${d.plate}, is ${pick!.eta} minutes away. Your OTP is ${spokenOtp(d.otp)}.`));
+    track("ride_booked", `${RIDE_APPS[pick!.app].name} ${kind}`);
+    setCaption(update(`Book ho gaya! ${n}, ${d.vehicle}, ${d.plate}. ${pick!.eta} minute mein. OTP ${spokenOtp(d.otp)}. Main live batati rahungi.`, `Booked! ${n} in a ${d.vehicle}, ${d.plate}, is ${pick!.eta} minutes away. Your OTP is ${spokenOtp(d.otp)}. I'll keep you updated.`));
   };
+  // A spoken update that also goes on the live timeline.
+  const update = (hing: string, en: string) => {
+    const show = say(hing, en);
+    const at = new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    const cur = liveRef.current;
+    if (cur) { const next = { ...cur, updates: [{ at, text: show }, ...cur.updates].slice(0, 6) }; liveRef.current = next; setLive(next); }
+    setCaption(show);
+    return show;
+  };
+  const tripPath = () => (opt?.legs.find((l) => l.mode !== "walk")?.path ?? opt?.legs[0]?.path ?? []);
+  // Where the vehicle is right now, as a street name (real reverse geocoding of the point on the route).
+  const streetAt = async (pt: [number, number] | undefined) => {
+    if (!pt) return "";
+    try { const g = await geo.reverse(pt[0], pt[1]); return g?.name?.split(",")[0] ?? ""; } catch { return ""; }
+  };
+
+  // Live tracking: the driver comes to the pickup, you board, Bolq rides along and tells you where you are.
   useEffect(() => {
-    if (step !== "live" || !live) return;
-    const id = setInterval(() => setLive((x) => {
-      if (!x) return x;
-      const t = Math.min(1, x.t + (x.phase === "coming" ? 0.12 : 0.06));
-      if (t >= 1 && x.phase === "coming") { bookings.update(bookingId.current, { status: "arriving", told: ["booked", "arriving"] }); speak(L === "en" ? `${x.driver.name} is here, ${x.driver.plate}. Your OTP is ${spokenOtp(x.driver.otp)}.` : `${x.driver.name} aa gaye, ${x.driver.plate}. OTP hai ${spokenOtp(x.driver.otp)}.`, TT_LANG(L)); return { ...x, phase: "arrived", t: 0 }; }
-      if (x.phase === "arrived" && x.t > 0.3) bookings.update(bookingId.current, { status: "ontrip" });
-      if (x.phase === "arrived") return x.t > 0.3 ? { ...x, phase: "ontrip", t: 0 } : { ...x, t: x.t + 0.1 };
-      if (t >= 1 && x.phase === "ontrip") {
-        clearInterval(id);
-        bookings.update(bookingId.current, { status: "done" });
-        if (payKind === "end") { setPurpose("driver"); setTimeout(() => setStep("settle"), 300); speak(L === "en" ? `You've arrived. Pay ${x.driver.name} ₹${pick!.price}?` : `Pahunch gaye. ${x.driver.name} ko ₹${pick!.price} bhej doon?`, TT_LANG(L)); }
-        return { ...x, phase: "done", t: 1 };
+    if (step !== "live") return;
+    const id = setInterval(() => {
+      const x = liveRef.current;
+      if (!x || !pick) return;
+      const first = x.driver.name.split(" ")[0];
+      const once = (k: string) => { if (x.told.includes(k)) return false; x.told = [...x.told, k]; return true; };
+      let next: Live = { ...x };
+      if (x.phase === "coming") {
+        const t = Math.min(1, x.t + 1 / 16);
+        next = { ...next, t };
+        if (t >= 0.5 && once("half")) {
+          const left = Math.max(1, Math.round(pick.eta * (1 - t)));
+          void streetAt(pointAt(approach.current, t)).then((st) => update(
+            `${first} ${left} minute door hain${st ? `, ${st} se aa rahe hain` : ""}.`,
+            `${first} is ${left} minute${left > 1 ? "s" : ""} away${st ? `, coming along ${st}` : ""}.`));
+        }
+        if (t >= 1) {
+          bookings.update(bookingId.current, { status: "arriving", told: ["booked", "arriving"] });
+          next = { ...next, phase: "arrived", t: 0 };
+          update(`${x.driver.name} pahunch gaye. ${x.driver.vehicle}, number ${x.driver.plate}. OTP hai ${spokenOtp(x.driver.otp)}.`, `${x.driver.name} is here. ${x.driver.vehicle}, number ${x.driver.plate}. Your OTP is ${spokenOtp(x.driver.otp)}.`);
+        }
+      } else if (x.phase === "arrived") {
+        const t = x.t + 1 / 8;
+        next = { ...next, t };
+        if (t >= 0.4 && once("board")) update(
+          `Baithne se pehle number plate ${x.driver.plate} check kar lijiye, phir ${first} ko OTP ${spokenOtp(x.driver.otp)} bataiye. Raste bhar main saath hoon.`,
+          `Before you get in, check the plate says ${x.driver.plate}, then tell ${first} the OTP ${spokenOtp(x.driver.otp)}. I'll guide you all the way.`);
+        if (t >= 1) {
+          bookings.update(bookingId.current, { status: "ontrip" });
+          next = { ...next, phase: "ontrip", t: 0 };
+          update(`Safar shuru. ${to!.name} tak lagbhag ${pick.minutes} minute. Main batati rahungi.`, `Trip started. About ${pick.minutes} minutes to ${to!.name}. I'll tell you where we are.`);
+        }
+      } else if (x.phase === "ontrip") {
+        const t = Math.min(1, x.t + 1 / 34);
+        next = { ...next, t };
+        for (const mark of [0.33, 0.66]) {
+          if (t >= mark && once(`on${mark}`)) {
+            const left = Math.max(1, Math.round(pick.minutes * (1 - t)));
+            void streetAt(pointAt(tripPath(), t)).then((st) => update(
+              `${st ? `Hum ${st} par hain. ` : ""}${to!.name} ${left} minute mein.`,
+              `${st ? `We're on ${st}. ` : ""}${left} minute${left > 1 ? "s" : ""} to ${to!.name}.`));
+          }
+        }
+        if (t >= 0.9 && once("soon")) update(`${to!.name} aane wala hai. Apna saamaan tayyar rakhiye.`, `${to!.name} is coming up. Keep your things ready.`);
+        if (t >= 1) {
+          clearInterval(id);
+          bookings.update(bookingId.current, { status: "done" });
+          track("ride_done");
+          next = { ...next, phase: "done", t: 1 };
+          if (payKind === "end") { setPurpose("driver"); setTimeout(() => setStep("settle"), 300); update(`Pahunch gaye. ${x.driver.name} ko ₹${pick.price} bhej doon?`, `You've arrived. Pay ${x.driver.name} ₹${pick.price}?`); }
+          else { setTimeout(() => setStep("settle"), 300); update(`Pahunch gaye ${to!.name}. Safar mubarak!`, `You've arrived at ${to!.name}. Have a great day!`); }
+        }
       }
-      return { ...x, t };
-    }), 1100);
+      liveRef.current = { ...next, updates: liveRef.current?.updates ?? next.updates, told: x.told };
+      setLive(liveRef.current);
+    }, 1000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, live?.phase]);
+  }, [step]);
 
   const scheduleIt = () => {
     const road = opt!.legs.find((l) => l.mode !== "walk")!;
@@ -253,14 +327,20 @@ export function TripScreen(p: {
     ...(to ? [{ ...to, kind: "to" as const, label: to.name }] : []),
     ...((opt?.legs ?? []).filter((l) => l.line).flatMap((l) => [{ lat: l.from.lat, lon: l.from.lon, kind: "change" as const, color: l.line!.color, label: l.from.name }])),
   ];
-  const vehicle = step === "live" && live && opt ? vehicleAt(opt.legs[0].path, live.phase === "coming" ? 0 : live.phase === "arrived" ? 0 : live.t, live.phase === "coming" ? live.t : 1, pick?.kind === "auto" ? "auto" : pick?.kind === "bike" ? "bike" : "cab") : null;
+  const vIcon = pick?.kind === "auto" ? "auto" : pick?.kind === "bike" ? "bike" : "cab";
+  const vPath = live?.phase === "coming" ? approach.current : live?.phase === "ontrip" || live?.phase === "done" ? tripPath() : [];
+  const vPt = step === "live" && live ? (live.phase === "arrived" ? [from.lat, from.lon] as [number, number] : pointAt(vPath, live.t)) : undefined;
+  const vLabel = !live || !pick ? "" : live.phase === "coming" ? `${Math.max(1, Math.round(pick.eta * (1 - live.t)))} min` : live.phase === "arrived" ? "Here" : live.phase === "ontrip" ? `${Math.max(1, Math.round(pick.minutes * (1 - live.t)))} min to drop` : "";
+  const vehicle = vPt ? { lat: vPt[0], lon: vPt[1], icon: vIcon, label: vLabel, heading: headingAt(vPath, live!.t) } : null;
+  // while the driver comes, draw their way to you as a dashed line
+  const liveLegs: MapLeg[] = step === "live" && live?.phase === "coming" ? [{ coords: approach.current.slice(Math.floor(live.t * (approach.current.length - 1))), color: "#7c5cff", dashed: true }] : [];
 
   const sheetTall = ["compare", "pay", "approve", "ticket", "scheduled"].includes(step);
 
   return (
     <section className="trip" aria-label="Plan a trip">
       <div className={`trip-map ${sheetTall ? "short" : ""}`}>
-        <RealMap center={[from.lat, from.lon]} zoom={14} legs={mapLegs} pins={pins} vehicle={vehicle} tilt={step === "live" || step === "guide"} padding={{ top: 90, bottom: 40, left: 40, right: 40 }} />
+        <RealMap center={[from.lat, from.lon]} zoom={14} legs={[...mapLegs, ...liveLegs]} pins={pins} vehicle={vehicle} follow={step === "live" && live?.phase !== "done"} fit={step !== "live"} tilt={step === "live" || step === "guide"} padding={{ top: 90, bottom: 40, left: 40, right: 40 }} />
         <div className="trip-top">
           <BackButton onClick={() => {
             const back: Partial<Record<Step, Step>> = { options: "where", detail: "options", compare: "detail", pay: pick ? "compare" : "detail", approve: "pay", guide: "detail", ticket: "detail", scheduled: "detail" };
@@ -439,7 +519,12 @@ export function TripScreen(p: {
             <div className="glass" style={{ marginTop: 10 }}>
               <div className="driver"><span className="avatar">{live.driver.name[0]}</span><span><b>{live.driver.name}</b><br /><small className="muted">{live.driver.vehicle} · ★ {live.driver.rating}</small><br /><b style={{ fontSize: 14 }}>{live.driver.plate}</b></span><span className="otp">{live.driver.otp.split("").map((d, i) => <i key={i}>{d}</i>)}</span></div>
             </div>
-            <p className="hint">{payKind === "end" ? `Pay at drop: ${UPI_APPS[payApp].name} → driver's QR` : "Paid"} · ask “driver kahan hai?”</p>
+            {live.updates.length > 0 && (
+              <ol className="live-updates" aria-label="Live updates">
+                {live.updates.map((u, i) => <li key={u.at + i} className={i === 0 ? "now" : ""}><time>{u.at}</time><span>{u.text}</span></li>)}
+              </ol>
+            )}
+            <p className="hint">{payKind === "end" ? `Pay at drop: ${UPI_APPS[payApp].name} → driver's QR` : "Paid"} · ask “where's my driver?” or “OTP?”</p>
           </div>
         )}
 
@@ -499,10 +584,32 @@ function DriverQr({ link }: { link: string }) {
 
 const legColor = (l: TLeg) => l.line?.color ?? MODE_COLOR[l.mode];
 
-function vehicleAt(path: [number, number][], _a: number, t: number, icon: string) {
-  if (!path.length) return null;
-  const i = Math.min(path.length - 1, Math.floor(t * (path.length - 1)));
-  return { lat: path[i][0], lon: path[i][1], icon };
+interface Live {
+  phase: "coming" | "arrived" | "ontrip" | "done"; t: number; told: string[];
+  updates: { at: string; text: string }[];
+  driver: { name: string; vehicle: string; plate: string; otp: string; upi: string; rating: number };
+}
+/** A point part-way along a path (t = 0…1), interpolated between vertices so the vehicle glides. */
+function pointAt(path: [number, number][], t: number): [number, number] | undefined {
+  if (!path.length) return undefined;
+  if (path.length === 1) return path[0];
+  const f = Math.max(0, Math.min(1, t)) * (path.length - 1);
+  const i = Math.min(path.length - 2, Math.floor(f)), r = f - i;
+  return [path[i][0] + (path[i + 1][0] - path[i][0]) * r, path[i][1] + (path[i + 1][1] - path[i][1]) * r];
+}
+function headingAt(path: [number, number][], t: number): number | undefined {
+  const a = pointAt(path, Math.max(0, t - 0.03)), b = pointAt(path, Math.min(1, t + 0.03));
+  if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return undefined;
+  return (Math.atan2((b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180), b[0] - a[0]) * 180) / Math.PI;
+}
+/** The driver's way to the pickup: a few city blocks away, turning a couple of corners. */
+function approachPath(at: GeoPoint, kind: string): [number, number][] {
+  const d = kind === "bike" ? 0.006 : 0.009;
+  const pts: [number, number][] = [[at.lat + d, at.lon - d * 0.8], [at.lat + d, at.lon - d * 0.25], [at.lat + d * 0.35, at.lon - d * 0.2], [at.lat + d * 0.3, at.lon], [at.lat, at.lon]];
+  const out: [number, number][] = [];
+  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 8; k++) out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (k / 8), pts[i][1] + (pts[i + 1][1] - pts[i][1]) * (k / 8)]);
+  out.push(pts[pts.length - 1]);
+  return out;
 }
 
 // ---------- steps ----------

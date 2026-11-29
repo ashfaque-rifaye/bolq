@@ -22,7 +22,9 @@ import { LAYER, useBack } from "./lib/back";
 import { useRide } from "./lib/ride";
 import { bookings, makeDriver, spokenOtp } from "./lib/bookings";
 import { APP_NAME } from "./lib/history";
-import { setCloudTts, setEngine, speak } from "./lib/speech";
+import { isSpeaking, setCloudTts, setEngine, speak } from "./lib/speech";
+import { VoicePill } from "./components/VoicePill";
+import { track } from "./lib/track";
 import { loadRides, loadSettings, loadTickets, loadWallet, resetAll, saveRides, saveSettings, saveTickets, saveWallet, type Settings } from "./lib/store";
 
 type Tab = "home" | "trips" | "ride" | "insights" | "settings";
@@ -100,7 +102,7 @@ export default function App() {
     setTrip({ from: u.from ?? hereRef.current, to: u.to, mode: u.ask.mode, when: u.ask.when, pax: u.ask.pax, pref: u.ask.pref, book: u.ask.book, isReturn: u.ask.isReturn, text });
     return true;
   };
-  const agent = useAgent({ settings, setSettings, wallet, setWallet, addTicket, addRide, aiEnabled: ai === "enabled", rideAnswer: ride.answer, tripVoice: (t) => tripVoiceRef.current?.(t) ?? false, geoTrip });
+  const agent = useAgent({ settings, setSettings, wallet, setWallet, addTicket, addRide, aiEnabled: ai === "enabled", rideAnswer: ride.answer, tripVoice: (t) => tripVoiceRef.current?.(t) ?? false, tripOpen: () => tripVoiceRef.current !== null, geoTrip });
   langGetter.current = agent.lang;
 
   const flash = (m: string, ms = 1800) => { setToast(m); setTimeout(() => setToast(""), ms); };
@@ -169,6 +171,22 @@ export default function App() {
     setEngine(server && stt !== "browser" ? "sarvam" : "browser");
     setCloudTts(server && tts !== "browser");
   }, [settings.voiceEngine, stt, tts]);
+
+  useEffect(() => { track("visit"); }, []);
+
+  // Voice on + a trip open: when Bolq is idle, listen again (no speech = no request, so this costs nothing).
+  const agentRef = useRef(agent);
+  agentRef.current = agent;
+  useEffect(() => {
+    if (!trip || !settings.handsFree || voiceOpen) return;
+    let quiet = 0;
+    const id = setInterval(() => {
+      const a = agentRef.current;
+      if (a.busy !== "idle" || isSpeaking()) { quiet = 0; return; }
+      if (++quiet >= 2) { quiet = 0; a.startListening(); }
+    }, 700);
+    return () => clearInterval(id);
+  }, [trip, settings.handsFree, voiceOpen]);
 
   // Live ride view opens itself when a ride is booked.
   const k = agent.stage.k;
@@ -280,7 +298,16 @@ export default function App() {
           <TripScreen
             here={here} cityId={settings.homeCity ?? "bengaluru"} lang={agent.lang()} linked={settings.linked} wallet={wallet} setWallet={setWallet} rate={settings.rate}
             ask={trip} perApp={settings.perApp} onClose={() => setTrip(null)} bindVoice={(fn) => { tripVoiceRef.current = fn; }}
+            onSpoken={() => { if (settings.handsFree) agent.startListening(); }}
             onTicket={(t) => setTripTickets((all) => { const next = [t, ...all].slice(0, 30); try { localStorage.setItem("bolq.tripTickets", JSON.stringify(next.map((x) => ({ ...x, option: { ...x.option, legs: x.option.legs.map((l) => ({ ...l, path: l.path.length > 40 ? l.path.filter((_, i) => i % 4 === 0) : l.path })) } })))); } catch { /* quota */ } return next; })}
+          />
+        )}
+
+        {settings.onboarded && onbAt === null && !introOpen && !splash && !voiceOpen && (
+          <VoicePill
+            on={settings.handsFree} busy={agent.busy} interim={agent.interim}
+            onTalk={() => agent.startListening()}
+            onToggle={() => { const on = !settings.handsFree; setSettings({ ...settings, handsFree: on }); if (!on) agent.stopAll(); else agent.startListening(); flash(on ? "Voice on: Bolq listens after it speaks" : "Voice off: tap to talk"); }}
           />
         )}
 
@@ -303,6 +330,7 @@ export default function App() {
             onExit={() => (onbAt !== null ? setOnbAt(null) : setIntroOpen(true))}
             onDone={(s, w) => {
               const first = !settings.onboarded;
+              if (first) track("setup_done", s.lang === "hinglish" ? "hindi" : "english");
               setSettings({ ...s, theme: settings.theme, introSeen: true });
               setWallet(w);
               setOnbAt(null);
@@ -312,7 +340,7 @@ export default function App() {
           />
         )}
 
-        {introOpen && !splash && <Intro themeBtn={themeBtn} onDone={() => { setIntroOpen(false); setSettings({ ...settings, introSeen: true }); }} />}
+        {introOpen && !splash && <Intro themeBtn={themeBtn} onDone={() => { track("intro_done"); setIntroOpen(false); setSettings({ ...settings, introSeen: true }); }} />}
 
         {splash && <Splash onDone={() => setSplash(false)} />}
 

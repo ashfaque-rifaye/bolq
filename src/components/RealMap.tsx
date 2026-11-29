@@ -7,10 +7,10 @@ import { useEffect, useRef } from "react";
 export interface MapLeg { coords: [number, number][]; color: string; dashed?: boolean; dim?: boolean }
 export interface MapPin { lat: number; lon: number; kind: "you" | "from" | "to" | "stop" | "change"; label?: string; color?: string }
 
-// CARTO Voyager (light, Google-like colours) and Dark Matter (dark, ride-app look); no key needed.
-// If CARTO is slow or blocked, fall back to OpenFreeMap so the map is never blank.
-const STYLE = { light: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json", dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" };
-const FALLBACK = { light: "https://tiles.openfreemap.org/styles/liberty", dark: "https://tiles.openfreemap.org/styles/positron" };
+// Light: OpenFreeMap Liberty (green parks, coloured roads, water, 3D buildings). Dark: CARTO Dark Matter.
+// No key needed. If a provider is slow or blocked, the other one takes over so the map is never blank.
+const STYLE = { light: "https://tiles.openfreemap.org/styles/liberty", dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" };
+const FALLBACK = { light: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json", dark: "https://tiles.openfreemap.org/styles/positron" };
 
 function theme(): "light" | "dark" {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";
@@ -30,8 +30,9 @@ function pinEl(p: MapPin): HTMLElement {
   return el;
 }
 
-export function RealMap({ center, zoom = 13, legs = [], pins = [], vehicle, fit = true, tilt = false, interactive = true, padding = 40, className }: {
-  center: [number, number]; zoom?: number; legs?: MapLeg[]; pins?: MapPin[]; vehicle?: { lat: number; lon: number; icon?: string } | null;
+export function RealMap({ center, zoom = 13, legs = [], pins = [], vehicle, follow = false, fit = true, tilt = false, interactive = true, padding = 40, className }: {
+  center: [number, number]; zoom?: number; legs?: MapLeg[]; pins?: MapPin[]; vehicle?: { lat: number; lon: number; icon?: string; label?: string; heading?: number } | null;
+  /** keep the camera on the moving vehicle (live ride tracking) */ follow?: boolean;
   fit?: boolean; tilt?: boolean; interactive?: boolean; padding?: number | { top: number; bottom: number; left: number; right: number }; className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -70,13 +71,14 @@ export function RealMap({ center, zoom = 13, legs = [], pins = [], vehicle, fit 
       if (!m.getSource("legs")) {
         m.addSource("legs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({ id: "legs-glow", type: "line", source: "legs", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 12, "line-opacity": ["case", ["==", ["get", "dim"], 1], 0.05, 0.22], "line-blur": 4 } });
-        m.addLayer({ id: "legs-line", type: "line", source: "legs", filter: ["==", ["get", "dashed"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": ["case", ["==", ["get", "dim"], 1], 0.3, 1] } });
+        m.addLayer({ id: "legs-casing", type: "line", source: "legs", filter: ["==", ["get", "dashed"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": ["case", ["==", ["get", "dim"], 1], 0.2, 0.95] } });
+        m.addLayer({ id: "legs-line", type: "line", source: "legs", filter: ["==", ["get", "dashed"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 6, "line-opacity": ["case", ["==", ["get", "dim"], 1], 0.3, 1] } });
         m.addLayer({ id: "legs-dash", type: "line", source: "legs", filter: ["==", ["get", "dashed"], 1], layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 4, "line-dasharray": [0.2, 1.6] } });
       }
       // 3D buildings when tilted
       if (latest.current.tilt && !m.getLayer("bolq-3d") && m.getSource("openmaptiles")) {
         try {
-          m.addLayer({ id: "bolq-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 14, paint: { "fill-extrusion-color": theme() === "dark" ? "#1d1b33" : "#e4e0f2", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.75 } }, "legs-glow");
+          m.addLayer({ id: "bolq-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 14, paint: { "fill-extrusion-color": theme() === "dark" ? "#1d1b33" : "#ddd6ee", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.75 } }, "legs-glow");
         } catch { /* style without buildings */ }
       }
       ready.current = true;
@@ -114,10 +116,15 @@ export function RealMap({ center, zoom = 13, legs = [], pins = [], vehicle, fit 
     if (!vMarker.current) {
       const el = document.createElement("div");
       el.className = "mveh";
-      el.innerHTML = `<img src="/icons/${vehicle.icon ?? "cab"}.webp" alt="" />`;
+      el.innerHTML = `<span class="mveh-ring"></span><img src="/icons/${vehicle.icon ?? "cab"}.webp" alt="" /><b class="mveh-label"></b>`;
       vMarker.current = new maplibregl.Marker({ element: el }).setLngLat([vehicle.lon, vehicle.lat]).addTo(m);
     } else vMarker.current.setLngLat([vehicle.lon, vehicle.lat]);
-  }, [vehicle?.lat, vehicle?.lon, vehicle?.icon]);
+    const lab = vMarker.current.getElement().querySelector(".mveh-label") as HTMLElement | null;
+    if (lab) { lab.textContent = vehicle.label ?? ""; lab.style.display = vehicle.label ? "" : "none"; }
+    // live tracking: the camera rides along with the vehicle
+    if (follow) m.easeTo({ center: [vehicle.lon, vehicle.lat], zoom: 15.6, pitch: 52, bearing: vehicle.heading ?? m.getBearing(), duration: 1000, easing: (t) => t });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vehicle?.lat, vehicle?.lon, vehicle?.icon, vehicle?.label, follow]);
 
   return <div ref={box} className={`realmap ${className ?? ""}`} />;
 }
