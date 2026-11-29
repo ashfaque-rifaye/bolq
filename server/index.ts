@@ -23,7 +23,11 @@ import { planTrip, transitStats } from "./trip";
 import { extractTrip, type TripAsk } from "../shared/extract";
 import type { GeoPoint } from "../shared/trip";
 import { smartJson } from "./llm";
-import { chirpAvailable, chirpStt, chirpTts, sarvamAvailable, sarvamStt, sarvamTts } from "./voice";
+import { recordHit, summary } from "./analytics";
+import { waitUntil } from "@vercel/functions";
+import { chirpAvailable, chirpStt, chirpTts, geminiStt, sarvamAvailable, sarvamStt, sarvamTts } from "./voice";
+import { available as llmAvailable } from "./llm";
+const geminiSttAvailable = () => { const a = llmAvailable(); return a.vertex || a.aistudio; };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -35,7 +39,7 @@ const app = express();
 // The Android app (capacitor://, https://localhost) calls this server across origins.
 app.use("/api", (req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Bolq-Hint");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -50,7 +54,7 @@ app.get("/api/config", (_req, res) =>
     models: modelAccess(),
     voice: sarvamAvailable() ? "sarvam" : "browser",
     tts: chirpAvailable() ? "chirp" : sarvamAvailable() ? "sarvam" : "browser",
-    stt: chirpAvailable() ? "chirp" : sarvamAvailable() ? "sarvam" : "browser",
+    stt: geminiSttAvailable() ? "gemini" : chirpAvailable() ? "chirp" : sarvamAvailable() ? "sarvam" : "browser",
     cities: CITIES.map((c) => ({ id: c.id, name: c.name })),
     payments: "simulated (no real money)",
     network: "mock Beckn/ONDC mobility provider",
@@ -222,12 +226,19 @@ function voiceLimited(ip: string) {
 }
 app.post("/api/stt", express.raw({ type: ["audio/*", "application/octet-stream"], limit: "4mb" }), async (req, res) => {
   if (voiceLimited(req.ip ?? "x") || (await overBudget())) return res.status(429).json({ error: "voice limit reached; using the browser's speech" });
+  const type = String(req.headers["content-type"] ?? "audio/webm");
+  // What the rider is answering ("their name", "yes or no", "a place in Chennai"): helps the ear a lot.
+  const hint = String(req.headers["x-bolq-hint"] ?? "").replace(/[^\p{L}\p{N} ,.'-]/gu, "").slice(0, 100);
+  // Gemini first (fast, Hinglish in Latin letters, cheap), then Chirp 3, then Sarvam; the app falls back to the phone's own.
+  if (geminiSttAvailable()) {
+    try { const r = await geminiStt(req.body as Buffer, type, hint); return res.json({ ...r, via: "gemini" }); } catch { /* next */ }
+  }
   if (chirpAvailable()) {
-    try { return res.json(await chirpStt(req.body as Buffer)); } catch { /* fall back */ }
+    try { return res.json({ ...(await chirpStt(req.body as Buffer)), via: "chirp" }); } catch { /* fall back */ }
   }
   if (!sarvamAvailable()) return res.status(501).json({ error: "key not set", hint: "Set SARVAM_API_KEY for premium Indian-language speech." });
   try {
-    res.json(await sarvamStt(req.body as Buffer, String(req.headers["content-type"] ?? "audio/webm")));
+    res.json(await sarvamStt(req.body as Buffer, type));
   } catch (e) {
     res.status(502).json({ error: e instanceof Error ? e.message : "STT failed" });
   }
@@ -259,6 +270,27 @@ function limited(ip: string) {
   hits.set(ip, h);
   return h.length > 40;
 }
+// ---------- visit analytics (read-only summary at /stats) ----------
+const hitCount = new Map<string, number[]>();
+app.post("/api/hit", (req, res) => {
+  const ip = req.ip ?? "x", now = Date.now();
+  const h = (hitCount.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+  h.push(now); hitCount.set(ip, h);
+  if (h.length > 150) return res.status(429).json({ ok: false });
+  const b = (req.body ?? {}) as Record<string, string>;
+  const ua = String(req.headers["user-agent"] ?? "");
+  const write = recordHit({
+    vid: b.vid, sid: b.sid, name: b.name, detail: b.detail, platform: b.platform, lang: b.lang, ref: b.ref,
+    device: /Mobi|Android|iPhone/i.test(ua) ? "mobile" : /iPad|Tablet/i.test(ua) ? "tablet" : "desktop",
+    country: String(req.headers["x-vercel-ip-country"] ?? ""), region: String(req.headers["x-vercel-ip-country-region"] ?? ""), city: String(req.headers["x-vercel-ip-city"] ?? ""),
+  }).catch((e) => console.warn("[hit]", (e as Error).message));
+  if (process.env.VERCEL) waitUntil(write);
+  res.json({ ok: true });
+});
+app.get("/api/stats", async (_req, res) => {
+  try { res.json(await summary()); } catch (e) { res.status(502).json({ error: (e as Error).message }); }
+});
+
 app.get("/api/usage", (_req, res) => res.json({ ...usage(), geo: geoHealth, transit: transitStats() }));
 
 // ---------- real places, routes and trips (all India) ----------
