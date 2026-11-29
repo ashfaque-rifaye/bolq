@@ -193,8 +193,8 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
       try { const p = await geo.reverse(lat, lon); if (p) { name = p.name; sub = p.sub?.split(",")[0] ?? ""; } } catch { /* offline */ }
       setPlace(`${name}${sub ? `, ${sub}` : ""} · ±${Math.round(accuracy)} m`);
       try { localStorage.setItem("bolq.here", JSON.stringify({ name, sub, lat, lon, accuracy, source: "gps" })); } catch { /* ignore */ }
-      speak(sl === "hi" ? `आप ${name} के पास हैं।` : `Got it. You're near ${name}.`, ttsLang, s.rate);
-      setTimeout(next, 2600);
+      // say where they are, then move on (never talk over the next question)
+      speak(sl === "hi" ? `आप ${name} के पास हैं।` : `Got it. You're near ${name}.`, ttsLang, s.rate).then(() => setTimeout(next, 700));
     }, () => { setPlace("Location is off. You can pick a start point any time."); setTimeout(next, 1600); });
   };
 

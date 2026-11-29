@@ -195,9 +195,11 @@ export function TripScreen(p: {
   };
   const tripPath = () => (opt?.legs.find((l) => l.mode !== "walk")?.path ?? opt?.legs[0]?.path ?? []);
   // Where the vehicle is right now, as a street name (real reverse geocoding of the point on the route).
-  const streetAt = async (pt: [number, number] | undefined) => {
-    if (!pt) return "";
-    try { const g = await geo.reverse(pt[0], pt[1]); return g?.name?.split(",")[0] ?? ""; } catch { return ""; }
+  // A road reads "along X"; a landmark (an airport, a station) reads "near X". The same road twice reads "still on X".
+  const lastStreet = useRef("");
+  const streetAt = async (pt: [number, number] | undefined): Promise<{ name: string; road: boolean }> => {
+    if (!pt) return { name: "", road: false };
+    try { const g = await geo.reverse(pt[0], pt[1]); return { name: g?.name?.split(",")[0] ?? "", road: g?.kind === "here" }; } catch { return { name: "", road: false }; }
   };
 
   // Live tracking: the driver comes to the pickup, you board, Bolq rides along and tells you where you are.
@@ -215,8 +217,8 @@ export function TripScreen(p: {
         if (t >= 0.5 && once("half")) {
           const left = Math.max(1, Math.round(pick.eta * (1 - t)));
           void streetAt(pointAt(approach.current, t)).then((st) => update(
-            `${first} ${left} minute door hain${st ? `, ${st} se aa rahe hain` : ""}.`,
-            `${first} is ${left} minute${left > 1 ? "s" : ""} away${st ? `, coming along ${st}` : ""}.`));
+            `${first} ${left} minute door hain${st.name ? (st.road ? `, ${st.name} se aa rahe hain` : `, ${st.name} ke paas`) : ""}.`,
+            `${first} is ${left} minute${left > 1 ? "s" : ""} away${st.name ? (st.road ? `, coming along ${st.name}` : `, near ${st.name}`) : ""}.`));
         }
         if (t >= 1) {
           bookings.update(bookingId.current, { status: "arriving", told: ["booked", "arriving"] });
@@ -240,9 +242,13 @@ export function TripScreen(p: {
         for (const mark of [0.33, 0.66]) {
           if (t >= mark && once(`on${mark}`)) {
             const left = Math.max(1, Math.round(pick.minutes * (1 - t)));
-            void streetAt(pointAt(tripPath(), t)).then((st) => update(
-              `${st ? `Hum ${st} par hain. ` : ""}${to!.name} ${left} minute mein.`,
-              `${st ? `We're on ${st}. ` : ""}${left} minute${left > 1 ? "s" : ""} to ${to!.name}.`));
+            void streetAt(pointAt(tripPath(), t)).then((st) => {
+              const again = st.name && st.name === lastStreet.current;
+              lastStreet.current = st.name;
+              const where = !st.name ? "" : !st.road ? `near ${st.name}` : again ? `still on ${st.name}` : `on ${st.name}`;
+              const whereHi = !st.name ? "" : !st.road ? `${st.name} ke paas` : again ? `abhi bhi ${st.name} par` : `${st.name} par`;
+              update(`${whereHi ? `Hum ${whereHi} hain. ` : ""}${to!.name} ${left} minute mein.`, `${where ? `We're ${where}. ` : ""}${left} minute${left > 1 ? "s" : ""} to ${to!.name}.`);
+            });
           }
         }
         if (t >= 0.9 && once("soon")) update(`${to!.name} aane wala hai. Apna saamaan tayyar rakhiye.`, `${to!.name} is coming up. Keep your things ready.`);
