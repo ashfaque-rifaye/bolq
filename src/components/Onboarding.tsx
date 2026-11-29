@@ -223,15 +223,18 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
   };
 
   // payments: read what each app is set to, then pre-select
+  // (runs once per visit to the step; a changing app list must not restart the read and hide the button)
+  const appsRef = useRef(linked.rideApps);
+  appsRef.current = linked.rideApps;
   useEffect(() => {
     if (step !== "payments") return;
     setReading(true);
     const t = setTimeout(() => {
       setReading(false);
-      setPerApp((p) => { const o = { ...p }; for (const a of linked.rideApps) o[a] ??= FOUND_PAY[a].suggest; return o; });
+      setPerApp((p) => { const o = { ...p }; for (const a of appsRef.current) o[a] ??= FOUND_PAY[a].suggest; return o; });
     }, 2600);
-    return () => clearTimeout(t);
-  }, [step, linked.rideApps]);
+    return () => { clearTimeout(t); setReading(false); };
+  }, [step]);
 
   const finish = () => {
     const wallets = { ...linked.wallets };
