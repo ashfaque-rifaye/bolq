@@ -74,19 +74,25 @@ export async function reversePlace(lat: number, lon: number): Promise<Place | nu
   // Inside a well-known landmark (an airport, a campus): name the landmark.
   const k = KNOWN.map((x) => x.place).find((p) => haversine({ lat, lon }, p) < 1.5);
   if (k) return k;
-  // Ask for several nearby features and prefer a landmark people recognise over a road or bus route.
-  const url = `https://photon.komoot.io/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=10&radius=0.6&lang=en`;
+  const url = `https://photon.komoot.io/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=12&radius=1&lang=en`;
   const j = await getJson<{ features: PhotonFeature[] }>("photon", url);
-  const rank = (f: PhotonFeature) => {
-    const v = `${f.properties.osm_key}:${f.properties.osm_value}`;
-    if (/aerodrome|terminal|station|halt|university|college|hospital|mall|attraction|stadium/.test(v)) return 0;
-    if (/place:(suburb|neighbourhood|quarter|locality)/.test(v)) return 0.5;
-    if (/company|office|shop|craft/.test(v)) return 2.5;
-    if (/highway|route|bus_stop|platform|road|service/.test(v) || /route/i.test(f.properties.name ?? "")) return 3;
-    return f.properties.name ? 1 : 2;
-  };
-  const best = [...j.features].sort((a, b) => rank(a) - rank(b))[0];
-  return best ? toPlace(best) : null;
+  const fs = j.features ?? [];
+  if (!fs.length) return null;
+  const dist = (f: PhotonFeature) => haversine({ lat, lon }, { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
+  const kindOf = (f: PhotonFeature) => `${f.properties.osm_key}:${f.properties.osm_value}`;
+  const byDist = [...fs].sort((a, b) => dist(a) - dist(b));
+  const near = byDist[0].properties;
+  // Name the area and street the rider is on. A landmark only when they are really at it (a station, an airport,
+  // a campus, a mall within 200 m), never the nearest clinic or shop, which reads as "you are somewhere else".
+  const major = byDist.find((f) => dist(f) < 0.2 && /aerodrome|terminal|railway:(station|halt)|public_transport:station|university|college|mall|stadium/.test(kindOf(f)) && f.properties.name);
+  const areaF = byDist.find((f) => /place:(suburb|neighbourhood|quarter|locality|village|hamlet)/.test(kindOf(f)));
+  const area = near.locality || areaF?.properties.name || near.district || "";
+  const street = near.street || byDist.find((f) => f.properties.osm_key === "highway" && f.properties.name && !/route/i.test(f.properties.name))?.properties.name || "";
+  const city = near.city || near.county || "";
+  const clip = (t: string) => (t.length > 44 ? `${t.slice(0, 42)}…` : t);
+  if (major) return { name: clip(major.properties.name!), sub: [area, city].filter(Boolean).join(", "), lat, lon, kind: major.properties.osm_value ?? "place" };
+  const name = street && area && street !== area ? `${street}, ${area}` : area || street || city || "Your location";
+  return { name: clip(name), sub: [area && name.includes(area) ? "" : area, city, area ? "" : near.state].filter(Boolean).join(", "), lat, lon, kind: "here" };
 }
 
 /** Road route. profile: "driving" (car/auto/bike taxi) or "foot". Falls back to a straight-line estimate. */

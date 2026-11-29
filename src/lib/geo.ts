@@ -19,6 +19,24 @@ function readHere(): Here | null {
   try { const v = localStorage.getItem(KEY); return v ? (JSON.parse(v) as Here) : null; } catch { return null; }
 }
 
+/**
+ * The best GPS fix within a few seconds. The first fix on a phone is often a rough network guess
+ * (hundreds of metres off); watching briefly lets the real GPS fix arrive.
+ */
+export function bestFix(ms = 5000, enough = 35): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("no geolocation"));
+    let best: GeolocationPosition | null = null;
+    const finish = () => { navigator.geolocation.clearWatch(id); clearTimeout(t); if (best) resolve(best); else reject(new Error("no fix")); };
+    const id = navigator.geolocation.watchPosition(
+      (p) => { if (!best || p.coords.accuracy < best.coords.accuracy) best = p; if (p.coords.accuracy <= enough) finish(); },
+      (e) => { if (e.code === e.PERMISSION_DENIED || !best) { navigator.geolocation.clearWatch(id); clearTimeout(t); reject(e); } },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: ms + 4000 },
+    );
+    const t = setTimeout(finish, ms);
+  });
+}
+
 /** The rider's location: GPS when allowed (reverse-geocoded to a place name), else the chosen city. */
 export function useHere(cityId: string, ask = true) {
   const [here, setHere] = useState<Here>(() => readHere() ?? { ...(CITY_CENTERS[cityId] ?? CITY_CENTERS.bengaluru), source: "city" });
@@ -26,7 +44,7 @@ export function useHere(cityId: string, ask = true) {
   const locate = () => {
     if (!navigator.geolocation) return setStatus("denied");
     setStatus("locating");
-    navigator.geolocation.getCurrentPosition(
+    bestFix(5000).then(
       async (pos) => {
         const { latitude: lat, longitude: lon, accuracy } = pos.coords;
         let name = "Your location", sub = "";
@@ -37,7 +55,6 @@ export function useHere(cityId: string, ask = true) {
         try { localStorage.setItem(KEY, JSON.stringify(h)); } catch { /* ignore */ }
       },
       () => setStatus("denied"),
-      { enableHighAccuracy: true, timeout: 9000, maximumAge: 120_000 },
     );
   };
   useEffect(() => { if (ask) locate(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ask]);

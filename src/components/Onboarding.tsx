@@ -9,8 +9,8 @@ import { APP_IDS, RIDE_APPS, type AppId } from "../../shared/rides";
 import type { Wallet } from "../../shared/types";
 import { UPI_APPS, UPI_IDS, type Linked, type UpiApp } from "../../shared/upi";
 import { LAYER, useBack } from "../lib/back";
-import { geo } from "../lib/geo";
-import { listen, speak, stopSpeaking } from "../lib/speech";
+import { bestFix, geo } from "../lib/geo";
+import { dedupe, listen, speak, stopSpeaking } from "../lib/speech";
 import type { Settings } from "../lib/store";
 import { AppTile, Art3D, Icon, UpiTile, type Art } from "./Icon";
 import { SlideToStart } from "./Intro";
@@ -31,17 +31,46 @@ const FOUND_PAY: Record<AppId, { now: string; suggest: PerApp }> = {
   nammayatri: { now: "Pay driver directly (UPI or cash)", suggest: "end" },
 };
 
-const PROMPT: Partial<Record<Step, string>> = {
-  preview: "नमस्ते! मैं बोल्क हूँ। सेटअप में बस चालीस सेकंड लगेंगे। शुरू करें?",
-  hello: "आप किसी भी भाषा में बात कर सकते हैं। आपका नाम क्या है?",
-  location: "क्या मैं आपकी लोकेशन देख सकती हूँ? इससे मैं बताऊँगी आप कहाँ से निकल रहे हैं।",
-  consent: "मैं आपके फ़ोन में राइड और यूपीआई ऐप्स ढूँढूँगी। सिर्फ़ ऐप के नाम, और कुछ नहीं। ठीक है?",
-  rides: "ये राइड ऐप्स मिले। इन्हें जोड़ दूँ?",
-  upi: "और ये यूपीआई ऐप्स। मेन ऐप कौन सा रखूँ?",
-  payments: "आपके ऐप्स में जो पेमेंट सेट है, मैंने वही चुन लिया है। बदलना हो तो बताइए।",
-  voicepay: "सौ रुपये से कम की राइड, बस हाँ बोलकर पे हो जाएगी। चालू करूँ?",
-  done: "सब सेट है! बोलो, कहाँ चलना है?",
+// English by default; the rider can switch setup to Hindi on the first screen. After setup Bolq answers in
+// whatever language the rider speaks.
+type SL = "en" | "hi";
+const PROMPT: Record<SL, Partial<Record<Step, string>>> = {
+  en: {
+    preview: "Hi, I'm Bolq. Setup takes about forty seconds, mostly by voice. You can talk to me in English or Hindi. Shall we start?",
+    hello: "What should I call you?",
+    location: "Can I use your location? Then your trips start from where you are.",
+    consent: "I'll look for ride and UPI apps on your phone. Only the app names, nothing else. Okay?",
+    rides: "I found these ride apps. Shall I link them all?",
+    upi: "And these UPI apps. Which one should be your main app?",
+    payments: "I've picked the payment each app uses today. Say yes to keep it, or tell me what to change.",
+    voicepay: "Rides under a hundred rupees can be paid just by saying yes. Turn it on?",
+    done: "All set! Where do you want to go?",
+  },
+  hi: {
+    preview: "नमस्ते! मैं बोल्क हूँ। सेटअप में बस चालीस सेकंड लगेंगे। शुरू करें?",
+    hello: "आपका नाम क्या है?",
+    location: "क्या मैं आपकी लोकेशन देख सकती हूँ? इससे मैं बताऊँगी आप कहाँ से निकल रहे हैं।",
+    consent: "मैं आपके फ़ोन में राइड और यूपीआई ऐप्स ढूँढूँगी। सिर्फ़ ऐप के नाम, और कुछ नहीं। ठीक है?",
+    rides: "ये राइड ऐप्स मिले। इन्हें जोड़ दूँ?",
+    upi: "और ये यूपीआई ऐप्स। मेन ऐप कौन सा रखूँ?",
+    payments: "आपके ऐप्स में जो पेमेंट सेट है, मैंने वही चुन लिया है। बदलना हो तो बताइए।",
+    voicepay: "सौ रुपये से कम की राइड, बस हाँ बोलकर पे हो जाएगी। चालू करूँ?",
+    done: "सब सेट है! बोलो, कहाँ चलना है?",
+  },
 };
+// What the rider is answering, for the speech engine (it hears names and short answers much better with context).
+const HINT: Partial<Record<Step, string>> = {
+  preview: "yes to start setup, or the language they want: English or Hindi",
+  hello: "their first name, for example Ashfaque, Priya, or mera naam Ravi hai",
+  location: "yes or no to using their location, for example yes, haan, haan dhoondo, not now",
+  consent: "yes or no to looking for ride and UPI apps on the phone, for example haan dhoondo",
+  rides: "which ride apps to link: Uber, Ola, Rapido, Namma Yatri, or all of them, sab jod do",
+  upi: "which UPI app is their main one: Google Pay, PhonePe, Paytm, BHIM, Amazon Pay",
+  payments: "yes to keep these payment choices, or what to change",
+  voicepay: "yes or no to paying small fares by voice",
+};
+const YES = /\b(ha+n?|haanji|ji|yes|yeah|yep|yup|ok|okay|theek|thik|chalo|aage|next|sure|shuru|start|continue|go ahead|please|kar do|kar lo|karo|jod do|jodo|dhoondo|dhundo|dhoondho|dhundho|dhoond lo|dekh lo|dekho|allow|sab|all|bilkul|zaroor|accha|achha|right|correct|find|link|done|keep|rakho)\b|हाँ|हां|ठीक|चलो|जोड़|ढूंढ|ढूँढ|बिल्कुल|ज़रूर|जरूर|अच्छा/;
+const NO = /\b(nahi|nahin|nai|no|nope|skip|baad mein|later|mat|not now|don'?t|cancel|band)\b|नहीं|मत/;
 
 export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, themeBtn }: { settings: Settings; wallet: Wallet; startAt?: number; onDone: (s: Settings, w: Wallet) => void; onExit: () => void; themeBtn?: React.ReactNode }) {
   const first: Step = startAt >= 4 ? "voicepay" : startAt >= 1 ? "rides" : "preview";
@@ -60,6 +89,8 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [sl, setSl] = useState<SL>(settings.lang === "hinglish" || settings.lang === "hi" ? "hi" : "en");
+  const ttsLang = sl === "hi" ? "hi-IN" : "en-IN";
   const stopRef = useRef<(() => void) | null>(null);
   const idx = ORDER.indexOf(step);
 
@@ -71,24 +102,33 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
 
   // ---- speak each step, then listen for a short answer (setup is voice-first) ----
   const answerRef = useRef<(t: string) => void>(() => undefined);
+  const quiet = useRef(0);
+  const talkRef = useRef<() => void>(() => undefined);
   const talk = () => {
     if (listening) { stopRef.current?.(); setListening(false); return; }
     stopSpeaking(); setSpeaking(false);
     stopRef.current?.();
     setHeard(""); setListening(true);
-    stopRef.current = listen("hi-IN", {
+    stopRef.current = listen(ttsLang, {
       onInterim: (t) => setHeard(t),
       onFinal: (alts) => { setListening(false); answerRef.current(alts[0]?.text ?? ""); },
-      onError: (code) => { setListening(false); if (code === "not-allowed") setHeard("Allow the microphone to talk, or tap the arrow"); },
+      onError: (code) => {
+        setListening(false);
+        if (code === "not-allowed") setHeard("Allow the microphone to talk, or tap the arrow");
+        // voice stays on: after a quiet moment, listen again (twice per question)
+        else if ((code === "silence" || code === "no-speech") && quiet.current < 2) { quiet.current++; setTimeout(() => talkRef.current(), 500); }
+      },
       onEnd: () => setListening(false),
-    });
+    }, HINT[step] ?? "");
   };
+  talkRef.current = talk;
   useEffect(() => {
-    const p = PROMPT[step];
+    quiet.current = 0;
+    const p = PROMPT[sl][step];
     if (!p) return;
     let alive = true;
     setSpeaking(true);
-    speak(p, "hi-IN", s.rate).then(() => {
+    speak(p, ttsLang, s.rate).then(() => {
       if (!alive) return;
       setSpeaking(false);
       if (step === "done" || step === "scan" || step === "approve") return;
@@ -96,18 +136,25 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
     });
     return () => { alive = false; stopRef.current?.(); stopSpeaking(); setSpeaking(false); setListening(false); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [step, sl]);
 
   answerRef.current = (raw: string) => {
-    const t = raw.toLowerCase();
+    raw = dedupe(raw);
+    const t = raw.toLowerCase().replace(/[.,!?।]/g, " ");
     setHeard(raw);
-    const yes = /\b(haan|ha|haa|yes|ok|okay|theek|thik|chalo|aage|next|sure|shuru|kar do|jod do|allow|sab)\b|हाँ|हां|ठीक|चलो|जोड़/.test(t);
-    const no = /\b(nahi|nahin|no|skip|baad mein|later|mat)\b|नहीं/.test(t);
+    // "nahi, mat dhoondo" is a no even though it contains "dhoondo"
+    const no = NO.test(t);
+    const yes = !no && YES.test(t);
+    if (step === "preview") {
+      if (/hindi|हिंदी|हिन्दी/.test(t)) { setSl("hi"); return; }
+      if (/english|इंग्लिश/.test(t) && sl !== "en") { setSl("en"); return; }
+      if (yes) { next(); return; }
+    }
     if (step === "hello") {
-      const m = raw.match(/(?:naam|name is|i am|i'm|this is|मेरा नाम|नाम)\s+([\p{L}\p{M}]+)/iu) ?? raw.trim().replace(/[.!?]$/, "").match(/^([\p{L}\p{M}]{2,20})$/u);
-      if (m) { setS((x) => ({ ...x, name: m[1][0].toUpperCase() + m[1].slice(1) })); setTimeout(next, 700); return; }
-      if (yes || no) next();
-      return;
+      const m = raw.match(/(?:naam|name is|name's|i am|i'm|this is|call me|मेरा नाम|नाम)\s+([\p{L}\p{M}]+)/iu)
+        ?? raw.trim().replace(/[.!?]$/, "").replace(/\s+(hai|hoon|hu|here)$/i, "").match(/^([\p{Script=Latin}\p{M}]{2,20})(?:\s+[\p{Script=Latin}]{2,20})?$/u);
+      if (m && /\p{Script=Latin}/u.test(m[1])) { setS((x) => ({ ...x, name: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() })); setTimeout(next, 700); return; }
+      if (!m && (yes || no) && s.name) { next(); return; }
     }
     if (step === "rides") {
       const apps = APP_IDS.filter((a) => t.includes(RIDE_APPS[a].name.toLowerCase().split(" ")[0]));
@@ -132,21 +179,23 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
       if (st === "location" && (a.yes || a.no)) return a.yes ? locate() : next();
       if (st === "voicepay" && a.no) { setConsent(false); go("done"); return; }
       if (a.yes || a.no) { if (st === "consent" && a.no) go("rides"); else next(); return; }
-      setHeard(`“${raw}” · didn't get that, tap the orb and say it again`);
-    }).catch(() => { setThinking(false); setHeard(`“${raw}” · tap the orb and say it again`); });
+      setHeard(`“${raw}” · didn't get that, say it again or tap the arrow`);
+      setTimeout(() => talk(), 1400); // voice stays on until the rider moves on
+    }).catch(() => { setThinking(false); setHeard(`“${raw}” · say it again or tap the arrow`); setTimeout(() => talk(), 1400); });
   };
 
   const locate = () => {
     if (!navigator.geolocation) return next();
     setPlace("Finding you…");
-    navigator.geolocation.getCurrentPosition(async (pos) => {
+    bestFix(6000).then(async (pos) => {
+      const { latitude: lat, longitude: lon, accuracy } = pos.coords;
       let name = "your location", sub = "";
-      try { const p = await geo.reverse(pos.coords.latitude, pos.coords.longitude); if (p) { name = p.name; sub = p.sub?.split(",")[0] ?? ""; } } catch { /* offline */ }
-      setPlace(`${name}${sub ? `, ${sub}` : ""}`);
-      try { localStorage.setItem("bolq.here", JSON.stringify({ name, sub, lat: pos.coords.latitude, lon: pos.coords.longitude, source: "gps" })); } catch { /* ignore */ }
-      speak(`आप ${name} के पास हैं।`, "hi-IN", s.rate);
-      setTimeout(next, 2000);
-    }, () => { setPlace("Location is off. You can pick a start point any time."); setTimeout(next, 1600); }, { timeout: 9000 });
+      try { const p = await geo.reverse(lat, lon); if (p) { name = p.name; sub = p.sub?.split(",")[0] ?? ""; } } catch { /* offline */ }
+      setPlace(`${name}${sub ? `, ${sub}` : ""} · ±${Math.round(accuracy)} m`);
+      try { localStorage.setItem("bolq.here", JSON.stringify({ name, sub, lat, lon, accuracy, source: "gps" })); } catch { /* ignore */ }
+      speak(sl === "hi" ? `आप ${name} के पास हैं।` : `Got it. You're near ${name}.`, ttsLang, s.rate);
+      setTimeout(next, 2600);
+    }, () => { setPlace("Location is off. You can pick a start point any time."); setTimeout(next, 1600); });
   };
 
   // scan: apps appear one by one (a native build reads the installed ride / UPI app intents)
@@ -188,7 +237,7 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
     const wallets = { ...linked.wallets };
     for (const a of linked.rideApps) if (DEMO_WALLET[a] !== undefined && wallets[a] === undefined) wallets[a] = DEMO_WALLET[a];
     const lk: Linked = { ...linked, wallets, upi: linked.upi.length ? linked.upi : ["gpay"] };
-    onDone({ ...s, linked: lk, perApp: oneApp ? Object.fromEntries(lk.rideApps.map((a) => [a, "upi"])) : perApp, onboarded: true, lang: "auto" }, { ...wallet, enabled: consent, weeklyLimit: limit });
+    onDone({ ...s, linked: lk, perApp: oneApp ? Object.fromEntries(lk.rideApps.map((a) => [a, "upi"])) : perApp, onboarded: true, lang: sl === "hi" ? "hinglish" : "auto" }, { ...wallet, enabled: consent, weeklyLimit: limit });
   };
 
   const dock: DockState = listening ? "listening" : thinking ? "thinking" : speaking ? "speaking" : "idle";
@@ -214,7 +263,12 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
               <li key={t} style={{ animationDelay: `${0.15 + i * 0.12}s` }}><span className="tl-node"><Art3D name={ic} size="sm" /></span><span className="tl-txt"><b>{t}</b><small>{d}</small></span><span className="tl-sec">{sec}</span></li>
             ))}
           </ol>
-          <div className="foot">{primary("Let's set up", next, "or say “haan, shuru karo”")}</div>
+          <div className="seg lang-pick" role="group" aria-label="Setup language">
+            <span className="muted">Setup language</span>
+            <button className={`pill sm ${sl === "en" ? "on" : ""}`} onClick={() => setSl("en")}>English</button>
+            <button className={`pill sm ${sl === "hi" ? "on" : ""}`} onClick={() => setSl("hi")}>हिंदी</button>
+          </div>
+          <div className="foot">{primary("Let's set up", next, sl === "hi" ? "or say “haan, shuru karo”" : "or say “yes, let's start” · “Hindi” to switch")}</div>
         </div>
       )}
 
@@ -252,7 +306,7 @@ export function Onboarding({ settings, wallet, startAt = 0, onDone, onExit, them
             <div className="no"><Icon name="x" size={16} /> Never your messages, contacts, passwords or UPI PIN</div>
           </div>
           <div className="foot">
-            {primary("Allow & scan", next, "or say “haan, dhoondho”")}
+            {primary("Allow & scan", next, sl === "hi" ? "or say “haan, dhoondo”" : "or say “yes, find them”")}
             <button className="btn ghost" onClick={() => go("rides")}>I'll pick them myself</button>
           </div>
         </div>
