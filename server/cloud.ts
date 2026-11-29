@@ -48,23 +48,31 @@ const day = () => new Date().toISOString().slice(0, 10);
 const shared = { total: 0, today: 0 };
 
 async function kv(cmd: (string | number)[]): Promise<unknown> {
-  const r = await fetch(KV_URL!, { method: "POST", headers: { authorization: `Bearer ${KV_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(cmd) });
+  const r = await fetch(KV_URL!, { method: "POST", headers: { authorization: `Bearer ${KV_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(2000) });
   return ((await r.json()) as { result?: unknown }).result;
 }
-export async function refreshShared() {
+let readAt = 0;
+/** Read the shared totals; with maxAgeMs, reuse a reading that is still that fresh. */
+export async function refreshShared(maxAgeMs = 0) {
   if (!sharedStore) return shared;
+  if (maxAgeMs && Date.now() - readAt < maxAgeMs) return shared;
   try {
     const [t, d] = await Promise.all([kv(["GET", "bolq:usd:total"]), kv(["GET", `bolq:usd:${day()}`])]);
     shared.total = Number(t ?? 0); shared.today = Number(d ?? 0);
+    readAt = Date.now();
   } catch { /* keep last known */ }
   return shared;
 }
-export function addShared(usd: number) {
-  if (!sharedStore || !usd) return;
+/** Add a call's cost to the shared totals. The caller keeps the function alive until this settles. */
+export function addShared(usd: number): Promise<void> {
+  if (!sharedStore || !usd) return Promise.resolve();
   shared.total += usd; shared.today += usd;
-  kv(["INCRBYFLOAT", "bolq:usd:total", usd]).then((v) => { shared.total = Number(v); }).catch(() => {});
-  kv(["INCRBYFLOAT", `bolq:usd:${day()}`, usd]).then((v) => { shared.today = Number(v); }).catch(() => {});
-  kv(["EXPIRE", `bolq:usd:${day()}`, 3 * 86400]).catch(() => {});
+  const v = usd.toFixed(8), key = `bolq:usd:${day()}`;
+  return Promise.all([
+    kv(["INCRBYFLOAT", "bolq:usd:total", v]).then((r) => { shared.total = Number(r); }),
+    kv(["INCRBYFLOAT", key, v]).then((r) => { shared.today = Number(r); }),
+    kv(["EXPIRE", key, 3 * 86400]),
+  ]).then(() => {}, () => {});
 }
 export const DAILY_USD = Number(process.env.LLM_DAILY_USD || 0.5);
 export function sharedOverBudget(totalCap: number) {

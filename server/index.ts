@@ -221,7 +221,7 @@ function voiceLimited(ip: string) {
   return h.length > 80;
 }
 app.post("/api/stt", express.raw({ type: ["audio/*", "application/octet-stream"], limit: "4mb" }), async (req, res) => {
-  if (voiceLimited(req.ip ?? "x") || overBudget()) return res.status(429).json({ error: "voice limit reached; using the browser's speech" });
+  if (voiceLimited(req.ip ?? "x") || (await overBudget())) return res.status(429).json({ error: "voice limit reached; using the browser's speech" });
   if (chirpAvailable()) {
     try { return res.json(await chirpStt(req.body as Buffer)); } catch { /* fall back */ }
   }
@@ -235,7 +235,7 @@ app.post("/api/stt", express.raw({ type: ["audio/*", "application/octet-stream"]
 app.post("/api/tts", async (req, res) => {
   const text = String(req.body?.text ?? "").slice(0, 400);
   if (!text) return res.status(400).json({ error: "text is required" });
-  if (voiceLimited(req.ip ?? "x") || overBudget()) return res.status(429).json({ error: "voice limit reached; using the phone's voice" });
+  if (voiceLimited(req.ip ?? "x") || (await overBudget())) return res.status(429).json({ error: "voice limit reached; using the phone's voice" });
   if (chirpAvailable()) {
     try {
       return res.type("audio/mpeg").send(await chirpTts(text, String(req.body?.lang ?? "hi-IN"), Number(req.body?.pace ?? 1)));

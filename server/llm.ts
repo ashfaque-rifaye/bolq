@@ -5,6 +5,7 @@
 
 import { addShared, federatedGoogleToken, federationConfigured, onVercel, refreshShared, sharedOverBudget, sharedStore, sharedSpend } from "./cloud";
 import Anthropic from "@anthropic-ai/sdk";
+import { waitUntil } from "@vercel/functions";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -89,7 +90,9 @@ export function record(e: Omit<UsageEntry, "at" | "usd"> & { usd?: number }) {
   m.calls += 1; m.inTok += e.inTok; m.outTok += e.outTok; m.images += e.images; m.usd += usd; if (!e.ok) m.errors += 1;
   ledger.recent = [entry, ...ledger.recent].slice(0, 200);
   save();
-  addShared(usd);
+  // On Vercel the function may pause right after the response; keep it alive until the shared total is written.
+  const write = addShared(usd);
+  if (onVercel) waitUntil(write);
   const tag = e.ok ? "ok" : `FAIL ${e.status} ${e.error ?? ""}`;
   console.log(`[llm] ${e.provider}/${e.model} ${e.purpose} ${tag} ${e.ms}ms in=${e.inTok} out=${e.outTok}${e.images ? ` img=${e.images}` : ""} $${usd.toFixed(5)} (total $${ledger.totalUsd.toFixed(4)} / $${BUDGET_USD})`);
   return entry;
@@ -117,9 +120,10 @@ export function usage() {
   };
 }
 
-export function overBudget() {
+/** True once this server's total or the shared total (all Vercel instances) reaches a cap. */
+export async function overBudget() {
   ledger = load();
-  if (sharedStore) void refreshShared();
+  if (sharedStore) await refreshShared(10_000);
   return ledger.totalUsd >= BUDGET_USD || sharedOverBudget(BUDGET_USD);
 }
 
@@ -140,7 +144,7 @@ export async function claudeJson<T>(opts: { purpose: string; system: string; use
   const model = opts.model ?? MODELS.claudeFast;
   if (!CLAUDE_ALLOWED.has(model)) throw new Error(`Model ${model} is not allowed (Haiku or Sonnet only)`);
   if (!process.env.ANTHROPIC_API_KEY || anthropicBadKey) throw new Error("Anthropic key not set or rejected");
-  if (overBudget()) throw new Error("AI budget reached");
+  if (await overBudget()) throw new Error("AI budget reached");
   anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
   const t0 = Date.now();
   try {
@@ -225,7 +229,7 @@ async function geminiCall(provider: "vertex" | "aistudio", model: string, body: 
 
 /** Gemini with failover: Vertex (project tesselle) → AI Studio. A failing Vertex is skipped for 5 minutes. */
 export async function gemini(model: string, body: object, purpose: string, imagesOut = 0): Promise<GeminiResp & { via: Provider }> {
-  if (overBudget()) throw new Error("AI budget reached");
+  if (await overBudget()) throw new Error("AI budget reached");
   const a = available();
   const order: ("vertex" | "aistudio")[] = [];
   const via = process.env.GEMINI_VIA;
