@@ -344,7 +344,7 @@ input, textarea { font: inherit; color: inherit; }
   transition: transform 0.3s var(--spring);
 }
 .mic:active { transform: scale(0.9); }
-.mic.live::before, .mic.live::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255, 111, 216, 0.55); animation: ringOut 1.6s var(--ease) infinite; }
+.mic.live::before, .mic.live::after { content: ""; pointer-events: none; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255, 111, 216, 0.55); animation: ringOut 1.6s var(--ease) infinite; }
 .mic.live::after { animation-delay: 0.8s; }
 
 /* ===================== sheets ===================== */
