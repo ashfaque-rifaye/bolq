@@ -87,7 +87,7 @@ export async function chirpTts(text: string, lang: string, rate = 1, voiceName?:
     try { fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(file, buf); } catch { /* cache optional */ }
     return buf;
   } catch (e) {
-    if (!status) chirpDownUntil = Date.now() + 5 * 60_000; // no credentials here (e.g. Docker): stop trying for a while
+    if (!status) chirpDownUntil = Date.now() + 60_000; // no credentials here (e.g. Docker) or a slow sign-in: pause for a minute
     throw e;
   }
 }
